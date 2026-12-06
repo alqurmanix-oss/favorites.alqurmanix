@@ -15,7 +15,7 @@ button{font:inherit;cursor:pointer}
 #status{font:11px Tahoma,Arial,sans-serif;color:#6d4bd1;margin-top:4px;min-height:14px}
 #float{position:fixed;left:5px;top:50%;transform:translateY(-50%);width:48px;height:48px;border:0;border-radius:50%;background:linear-gradient(135deg,#6d4bd1,#9277e6);color:#fff;font-size:25px;box-shadow:0 5px 18px #34205b55}
 #recentBackdrop{display:none!important}
-#panel{display:none;position:fixed;left:58px;top:50%;transform:translateY(-50%);width:310px;max-width:calc(100vw - 65px);height:min(680px,calc(100vh - 24px));background:#fff;border:1px solid #e9e3f5;border-radius:18px;box-shadow:0 12px 40px #24174435;overflow:hidden;z-index:11}
+#panel{display:none;position:fixed;left:58px;top:50%;transform:translateY(-50%);width:310px;max-width:calc(100vw - 65px);height:min(490px,calc(100vh - 24px));background:#fff;border:1px solid #e9e3f5;border-radius:18px;box-shadow:0 12px 40px #24174435;overflow:hidden;z-index:11}
 #panel.open{display:flex;flex-direction:column}
 #items{padding:8px 10px;overflow:auto;flex:1;min-height:0}
 #ad-block{display:flex;justify-content:center;align-items:center;width:300px;height:250px;max-width:100%;margin:10px auto;padding:0;border-bottom:1px solid #f0edf5;overflow:hidden}
@@ -207,8 +207,8 @@ async function loadRecent(){
  const loading=document.createElement('div');loading.className='msg';loading.textContent='جارٍ تحميل المحفوظات…';box.appendChild(loading);
  try{
   const token=await unlock();
-  const r=await api('/items?limit=4&offset=0&sort=recent',token);
-  const latest=(r.items||[]).slice(0,4);
+  const r=await api('/items?limit=5&offset=0&sort=recent',token);
+  const latest=(r.items||[]).slice(0,5);
   box.replaceChildren();
   if(!latest.length){
    const empty=document.createElement('div');empty.className='empty';empty.textContent='لا توجد محفوظات حتى الآن.';box.appendChild(empty);

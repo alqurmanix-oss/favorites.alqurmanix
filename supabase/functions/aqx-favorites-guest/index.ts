@@ -99,13 +99,16 @@ async function getGuest(req: Request) {
   const { data: session, error: sessionError } = await db.from("aqx_guest_favorites_sessions")
     .select("guest_id,status,expires_at")
     .or("token_hash.eq."+hash+",recovery_key_hash.eq."+hash)
+    .is("revoked_at",null)
     .maybeSingle();
   if (sessionError) throw sessionError;
   if (session && session.status === "active" && new Date(session.expires_at).getTime() > Date.now()) {
-    const {error:touchError}=await db.from("aqx_guest_favorites_sessions")
+    const {data:touched,error:touchError}=await db.from("aqx_guest_favorites_sessions")
       .update({last_activity_at:now,expires_at:new Date(Date.now()+180*86400000).toISOString()})
-      .eq("guest_id",session.guest_id);
+      .eq("guest_id",session.guest_id).eq("status","active").is("revoked_at",null).gt("expires_at",now)
+      .select("guest_id").maybeSingle();
     if(touchError)throw touchError;
+    if(!touched)throw new ApiError("GUEST_SESSION_INVALID",401);
     return { guest_id:session.guest_id, token:raw };
   }
   const { data: device, error: deviceError } = await db.from("aqx_guest_favorites_devices")
@@ -118,17 +121,22 @@ async function getGuest(req: Request) {
   if (!device) { await enforceIpRateLimit(req,"guest-auth-failure",20,900); throw new ApiError("GUEST_SESSION_INVALID",401); }
   const { data: owner, error: ownerError } = await db.from("aqx_guest_favorites_sessions")
     .select("guest_id,status,expires_at")
-    .eq("guest_id",device.guest_id)
+    .eq("guest_id",device.guest_id).eq("status","active").is("revoked_at",null)
+    .gt("expires_at",now)
     .maybeSingle();
   if (ownerError) throw ownerError;
-  if (!owner || owner.status !== "active" || new Date(owner.expires_at).getTime() <= Date.now())
-    throw new ApiError("GUEST_SESSION_INVALID",401);
+  if (!owner) throw new ApiError("GUEST_SESSION_INVALID",401);
   const [deviceTouch,sessionTouch]=await Promise.all([
-    db.from("aqx_guest_favorites_devices").update({last_seen_at:now}).eq("id",device.id),
-    db.from("aqx_guest_favorites_sessions").update({last_activity_at:now,expires_at:new Date(Date.now()+180*86400000).toISOString()}).eq("guest_id",device.guest_id)
+    db.from("aqx_guest_favorites_devices").update({last_seen_at:now}).eq("id",device.id)
+      .is("revoked_at",null).gt("last_seen_at",new Date(Date.now()-180*86400000).toISOString())
+      .select("id").maybeSingle(),
+    db.from("aqx_guest_favorites_sessions").update({last_activity_at:now,expires_at:new Date(Date.now()+180*86400000).toISOString()})
+      .eq("guest_id",device.guest_id).eq("status","active").is("revoked_at",null).gt("expires_at",now)
+      .select("guest_id").maybeSingle()
   ]);
   if(deviceTouch.error)throw deviceTouch.error;
   if(sessionTouch.error)throw sessionTouch.error;
+  if(!deviceTouch.data||!sessionTouch.data)throw new ApiError("GUEST_SESSION_INVALID",401);
   return { guest_id:device.guest_id, token:raw };
 }
 async function collectionFor(guest_id:string,name:string) {

@@ -91,6 +91,7 @@ async function createSession(req: Request) {
   return out(req,{ success:true, guest_id, guest_token, expires_at:expiresAt },201);
 }
 async function getGuest(req: Request) {
+  await enforceIpRateLimit(req,"guest-api-ip",300,60);
   const raw = req.headers.get("x-aqx-guest-token") || "";
   if (raw.length < 8 || raw.length > 256) { await enforceIpRateLimit(req,"guest-auth-failure",20,900); throw new ApiError("GUEST_SESSION_INVALID",401); }
   const hash = await sha(raw);
@@ -695,8 +696,8 @@ Deno.serve(async(req)=>{
     const status=e instanceof ApiError?e.status:500;
     const code=e instanceof ApiError?e.code:"guest_favorites_internal_error";
     console.error("aqx_favorites_guest_error",code,JSON.stringify({name:(e as any)?.name,message:(e as any)?.message,code:(e as any)?.code,details:(e as any)?.details,hint:(e as any)?.hint,status:(e as any)?.status,string:String(e)}));
-    const headers={...cors(req),"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
-    if(e instanceof ApiError&&e.retryAfterSeconds>0)headers["Retry-After"]=String(e.retryAfterSeconds);
+    const headers=new Headers({...cors(req),"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});
+    if(e instanceof ApiError&&e.retryAfterSeconds>0)headers.set("Retry-After",String(e.retryAfterSeconds));
     return new Response(JSON.stringify({error:code}),{status,headers});
   }
 });

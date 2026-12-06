@@ -107,31 +107,86 @@ function save(){
 }
 function safeText(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let integrityObservers=[],renderingRecent=false,integrityArmed=false,integrityCheck=()=>{};
+const FAVORITES_AD_ENGINE="https://rtrqvxurtcefxxbuqjgf.supabase.co/functions/v1/aqx-favorites-ad-delivery";
+function trackFavoritesAd(token,eventType,extra={}){
+ if(!token)return;
+ const payload={action:"track",tracking_token:token,event_type:eventType,...extra};
+ fetch(FAVORITES_AD_ENGINE,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),keepalive:true,cache:"no-store"}).catch(()=>{});
+}
+function watchFavoritesAdView(element,token){
+ let qualified=false,timer=null;
+ const observer=new IntersectionObserver(entries=>{
+  const entry=entries[0];
+  if(entry&&entry.isIntersecting&&entry.intersectionRatio>=0.5&&!qualified){
+   if(!timer)timer=setTimeout(()=>{
+    qualified=true;
+    trackFavoritesAd(token,"qualified_impression",{visibility_ratio:entry.intersectionRatio,visible_ms:1000,signals:{visibility_confirmed:true}});
+    observer.disconnect();
+   },1000);
+  }else if(timer){clearTimeout(timer);timer=null;}
+ },{threshold:[0,0.5,1]});
+ observer.observe(element);
+}
+async function loadFavoritesAd(target){
+ const response=await fetch(FAVORITES_AD_ENGINE,{
+  method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",
+  body:JSON.stringify({
+   action:"serve",
+   placement_key:"aqx_favorites_floating_icon_primary_300x250",
+   width_px:300,height_px:250,
+   language_code:(navigator.language||"en").slice(0,20),
+   page_url:location.href
+  })
+ });
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok||result.success!==true||result.filled!==true)return;
+ const ad=result.ad||{},token=result.tracking_token||"";
+ if(ad.source==="advertica_network"&&typeof ad.tag_html==="string"){
+  const frame=document.createElement("iframe");
+  frame.title="AQX Favorites advertisement";
+  frame.width="300";frame.height="250";
+  frame.setAttribute("sandbox","allow-scripts allow-popups allow-popups-to-escape-sandbox");
+  frame.setAttribute("referrerpolicy","no-referrer");
+  frame.style.cssText="display:block;width:300px;height:250px;max-width:100%;border:0;background:#fff";
+  const safeTag=ad.tag_html.replace(/<\\/script/gi,"<\\\\/script");
+  frame.srcdoc="<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'></head><body style='margin:0;width:300px;height:250px;overflow:hidden'>"+safeTag+"</body></html>";
+  target.appendChild(frame);
+  frame.addEventListener("load",()=>{trackFavoritesAd(token,"impression");watchFavoritesAdView(frame,token)},{once:true});
+  return;
+ }
+ if(typeof ad.image_url!=="string"||typeof ad.click_url!=="string")return;
+ const link=document.createElement("a");
+ link.href=ad.click_url;link.target="_blank";link.rel="noopener noreferrer sponsored";
+ link.setAttribute("aria-label",ad.title||"إعلان");
+ link.style.cssText="display:block;width:300px;height:250px;max-width:100%;overflow:hidden";
+ const image=document.createElement("img");
+ image.src=ad.image_url;image.alt=ad.title||"إعلان";
+ image.width=300;image.height=250;image.loading="eager";image.referrerPolicy="no-referrer";
+ image.style.cssText="display:block;width:300px;height:250px;max-width:100%;object-fit:contain;border:0";
+ link.appendChild(image);
+ link.addEventListener("click",()=>trackFavoritesAd(token,"click",{signals:{human_interaction:true}}));
+ image.addEventListener("load",()=>{trackFavoritesAd(token,"impression");watchFavoritesAdView(link,token)},{once:true});
+ target.appendChild(link);
+}
 function mountAd(box){
- const existing=box.querySelector('#ad-block');
+ const existing=box.querySelector("#ad-block");
  if(existing)return existing;
- const wrap=document.createElement('div');
- wrap.id='ad-block';
- wrap.style.cssText='display:flex;justify-content:center;align-items:center;width:300px;height:250px;max-width:100%;margin:10px auto;padding:0;border-bottom:1px solid #f0edf5;overflow:hidden;';
- const inner=document.createElement('div');
- inner.id='aqx-ad-inner';
- inner.style.cssText='width:100%;height:100%;min-width:0;overflow:hidden;';
+ const wrap=document.createElement("div");
+ wrap.id="ad-block";
+ wrap.style.cssText="display:flex;justify-content:center;align-items:center;width:300px;height:250px;max-width:100%;margin:10px auto;padding:0;border-bottom:1px solid #f0edf5;overflow:hidden;";
+ const inner=document.createElement("div");
+ inner.id="aqx-ad-inner";
+ inner.style.cssText="width:100%;height:100%;min-width:0;overflow:hidden;";
  wrap.appendChild(inner);
  box.appendChild(wrap);
- const script=document.createElement('script');
- script.async=true;
- script.src='https://vuszqzgldbsscuxdfhdz.supabase.co/functions/v1/aqx-house-ad-serving/client.js';
- script.setAttribute('data-placement-key','aqx_general_ad_slot_320x250');
- script.setAttribute('data-target','#aqx-ad-inner');
- inner.appendChild(script);
- const brandNode=$('aqxBrand');
+ loadFavoritesAd(inner).catch(()=>{});
+ const brandNode=$("aqxBrand");
  const head=brandNode&&brandNode.parentElement;
  const verify=()=>{
   if(renderingRecent||!integrityArmed)return;
-  const currentBrand=$('aqxBrand');
-  const brandPresent=!!currentBrand&&!!currentBrand.querySelector('a.brand-link');
-  const adPresent=!!$('ad-block')&&!!$('aqx-ad-inner');
-  // Presence only: no checks of the icon, styles, attributes, layout, or ad contents.
+  const currentBrand=$("aqxBrand");
+  const brandPresent=!!currentBrand&&!!currentBrand.querySelector("a.brand-link");
+  const adPresent=!!$("ad-block")&&!!$("aqx-ad-inner");
   if(!brandPresent||!adPresent)signalViolation();
  };
  const observe=(target)=>{
@@ -140,7 +195,6 @@ function mountAd(box){
   observer.observe(target,{childList:true});
   integrityObservers.push(observer);
  };
- // Observe only direct child changes around the AQX ad and brand nodes.
  observe(box);
  observe(head);
  observe(brandNode);

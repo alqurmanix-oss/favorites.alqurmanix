@@ -44,7 +44,7 @@ function finish(ok,message){
 async function api(path,token,options={}){
  const response=await fetch(API+path,{...options,headers:{'Content-Type':'application/json','apikey':API_KEY,'x-aqx-guest-token':token,...(options.headers||{})},cache:'no-store'});
  const body=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(body.error||'تعذر الاتصال بمكتبة AQX');
+ if(!response.ok){if(response.status===429){const retry=Number(response.headers.get('Retry-After')||body.retry_after_seconds||0);throw new Error(retry>0?'تم تجاوز حد الطلبات مؤقتاً. حاول مجدداً بعد '+retry+' ثانية.':'تم تجاوز حد الطلبات مؤقتاً. حاول بعد قليل.')}throw new Error(body.error||'تعذر الاتصال بمكتبة AQX')}
  return body;
 }
 async function run(){

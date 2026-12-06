@@ -77,7 +77,7 @@ async function unlock(){
 async function api(path,token,options={}){
  const r=await fetch(API+path,{...options,headers:{'Content-Type':'application/json','apikey':API_KEY,'x-aqx-guest-token':token,...(options.headers||{})},cache:'no-store'});
  const b=await r.json().catch(()=>({}));
- if(!r.ok)throw new Error(b.error||'تعذر الاتصال بالمكتبة');
+ if(!r.ok){if(r.status===429){const retry=Number(r.headers.get('Retry-After')||b.retry_after_seconds||0);throw new Error(retry>0?'تم تجاوز حد الطلبات مؤقتاً. حاول مجدداً بعد '+retry+' ثانية.':'تم تجاوز حد الطلبات مؤقتاً. حاول بعد قليل.')}throw new Error(b.error||'تعذر الاتصال بالمكتبة')}
  return b;
 }
 function heart(){

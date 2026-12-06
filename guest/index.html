@@ -218,7 +218,7 @@ async function bootCloud(){
  if(localStorage.getItem(RECOVERY_SET_KEY)!=='1'||!localStorage.getItem(SYNC_CODE_KEY)||(localStorage.getItem(DEVICE_TRUSTED_KEY)!=='1'&&sessionStorage.getItem(SESSION_ONLY_KEY)!=='1')){goToGuestOnboarding();return}
  cloudBusy=true;
  try{
-  const test=await fetch(API+'/items?limit=1',{headers:{'x-aqx-guest-token':token},cache:'no-store'});
+  const test=await fetch(API+'/items?limit=1',{headers:{'apikey':API_KEY,'x-aqx-guest-token':token},cache:'no-store'});
   if(!test.ok){
    const body=await test.json().catch(()=>({}));
    if(test.status===503||body.maintenance===true||body.status==='maintenance'){

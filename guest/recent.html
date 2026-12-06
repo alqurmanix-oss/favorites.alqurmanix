@@ -30,7 +30,7 @@ footer{padding:14px;text-align:center;border-top:1px solid #eee9f6}
 </main>
 <script>
 (()=>{'use strict';
-const API='https://vuszqzgldbsscuxdfhdz.supabase.co/functions/v1/aqx-favorites';
+const API='https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-guest';
 const TOKEN_KEY='aqx_favorites_guest_token_v1';
 const $=id=>document.getElementById(id);
 function showError(message){$('items').replaceChildren();const box=document.createElement('div');box.className='empty';box.textContent=message;const link=document.createElement('a');link.href='/guest/index.html';link.textContent='فتح مكتبتك أو استعادتها';link.style.cssText='display:block;margin:12px auto;color:#6d4bd1;font-weight:800;text-decoration:underline;text-align:center';$('items').append(box,link)}

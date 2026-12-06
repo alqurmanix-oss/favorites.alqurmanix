@@ -1,4 +1,4 @@
-const API = "https://vuszqzgldbsscuxdfhdz.supabase.co/functions/v1/aqx-favorites";
+const API = "https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-guest";
 const KEYS = { token: "aqx_guest_token", guestId: "aqx_guest_id", queue: "aqx_offline_queue", lastSync: "aqx_last_sync" };
 
 async function getState() {

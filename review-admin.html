@@ -13,11 +13,11 @@ button{cursor:pointer;background:#6848b5;color:white;border:0;font-weight:700;ma
 </style></head>
 <body><main class="wrap">
 <h1>🛡️ لوحة مراجعة AQX Favorites</h1>
-<p class="muted">لوحة محمية لمراجعة الحالات المصعّدة. الذكاء الاصطناعي يظل صاحب القرار التلقائي؛ قرارات هذه اللوحة تدخل بشري استثنائي وتُسجّل في سجل التدقيق.</p><section class="card"><strong>إعداد الخادم المطلوب مرة واحدة</strong><p class="muted">أضف الأسرار التالية في Supabase → Edge Functions → Secrets: <code>AQX_REVIEW_ADMIN_TOKEN</code> (رمز عشوائي طويل)، <code>AQX_REVIEW_TELEGRAM_BOT_TOKEN</code>، <code>AQX_REVIEW_TELEGRAM_CHAT_ID</code>، <code>AQX_AUDIO_MODEL</code> (موديل تحويل الصوت إلى نص)، ويفضل <code>AQX_VISION_MODEL</code> (موديل يدعم تحليل الصور). يلزم أيضًا إعداد الذكاء الاصطناعي الحالي: AQX_AI_API_KEY وAQX_AI_BASE_URL وAQX_AI_MODEL. لا تضع هذه الأسرار في ملفات الموقع.</p></section>
+<p class="muted">لوحة محمية للحالات التي تعذر فحصها آليًا. التقييمات السليمة تُنشر آليًا والمخالفة تُحجب؛ قرارات هذه اللوحة تدخل بشري استثنائي وتُسجّل في سجل التدقيق.</p><section class="card"><strong>إعداد الخادم المطلوب مرة واحدة</strong><p class="muted">أضف في Supabase → Edge Functions → Secrets: <code>AQX_REVIEW_ADMIN_TOKEN</code> (رمز عشوائي طويل)، <code>AQX_AI_API_KEY</code>، <code>AQX_AI_BASE_URL</code> (عنوان متوافق مع OpenAI ويحتوي على /v1)، <code>AQX_AUDIO_MODEL</code> (الافتراضي gpt-4o-mini-transcribe)، و<code>AQX_MODERATION_MODEL</code> (الافتراضي omni-moderation-latest). لإشعارات Telegram أضف <code>AQX_REVIEW_TELEGRAM_BOT_TOKEN</code> و<code>AQX_REVIEW_TELEGRAM_CHAT_ID</code>. لا تضع الأسرار في ملفات الموقع.</p></section>
 <section class="card">
 <label for="token"><strong>رمز إدارة المراجعات</strong></label><br>
 <input id="token" type="password" autocomplete="off" placeholder="أدخل AQX_REVIEW_ADMIN_TOKEN">
-<div class="row"><button id="save">دخول</button><button id="refresh" class="secondary">تحديث الحالات</button><button id="logout" class="secondary">خروج</button></div>
+<div class="row"><button id="save">دخول</button><button id="refresh" class="secondary">تحديث الحالات</button><button id="retryTelegram" class="secondary">إعادة إرسال إشعارات Telegram</button><button id="logout" class="secondary">خروج</button></div>
 <div id="status" class="status" role="status">يلزم إعداد رمز الإدارة على الخادم قبل الدخول.</div>
 </section>
 <section id="reviews"></section>
@@ -39,12 +39,13 @@ if(m.preview_url&&m.media_type==='image'){const im=node('img','media');im.src=m.
 if(m.preview_url&&m.media_type==='audio'){const au=node('audio','media');au.controls=true;au.src=m.preview_url;box.append(au)}
 if(m.transcript)box.append(node('pre','', 'النص المستخرج: '+m.transcript));
 card.append(box)}
-const escalation=(data.escalations||[]).find(x=>x.review_id===r.id&&x.status==='open');if(escalation)card.append(node('p','muted','تصعيد '+escalation.priority+': '+escalation.reason));
+const escalation=(data.escalations||[]).find(x=>x.review_id===r.id&&x.status==='open');if(escalation)card.append(node('p','muted','تصعيد '+escalation.priority+': '+escalation.reason+' — محاولات Telegram: '+Number(escalation.telegram_attempts||0)+' — '+(escalation.telegram_sent_at?'تم الإرسال':(escalation.telegram_last_error||'لم يُرسل بعد'))));
 const actions=node('div','row');const approve=node('button','','موافقة بشرية ونشر');approve.onclick=()=>decide(r.id,'publish');const reject=node('button','danger','رفض نهائي');reject.onclick=()=>decide(r.id,'reject');actions.append(approve,reject);card.append(actions);root.append(card)}
 status('تم تحميل '+data.reviews.length+' حالة.');}catch(e){status('تعذر التحميل: '+e.message)}}
 async function decide(id,decision){const reason=prompt('سبب القرار البشري (سيُحفظ في سجل التدقيق):','مراجعة بشرية');if(reason===null)return;try{await request('/admin/reviews/'+id+'/decision',{method:'POST',body:JSON.stringify({decision,reason})});status('تم حفظ القرار.');await load()}catch(e){status('تعذر حفظ القرار: '+e.message)}}
 $('save').onclick=()=>{token=$('token').value.trim();sessionStorage.setItem('aqx_review_admin_token',token);load()};
 $('refresh').onclick=load;
+$('retryTelegram').onclick=async()=>{try{const r=await request('/admin/reviews/telegram-retry',{method:'POST',body:'{}'});status('تمت معالجة '+r.processed+' إشعارًا.');await load()}catch(e){status('تعذر إرسال الإشعارات: '+e.message)}};
 $('logout').onclick=()=>{token='';sessionStorage.removeItem('aqx_review_admin_token');$('token').value='';$('reviews').replaceChildren();status('تم تسجيل الخروج.')};
 if(token)load();
 })();

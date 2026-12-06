@@ -85,7 +85,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:13px 17px
 </main>
 <script>
 (()=>{'use strict';
-const API='https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-guest';
+const API='https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-guest',API_KEY='sb_publishable_n9SyjhXYWVPiyl8MDG67Rg_yDN3mcxN';
 const TOKEN_KEY='aqx_favorites_guest_token_v1';
 const SYNC_CODE_KEY='aqx_favorites_sync_code_v1';
 const RECOVERY_SET_KEY='aqx_favorites_recovery_key_set_v1';
@@ -101,7 +101,7 @@ try{const u=new URL(returnTo,location.origin);if(u.origin!==location.origin||!u.
 const setStatus=(s)=>{$('status').textContent=s||''};
 function randomToken(bytes){const a=crypto.getRandomValues(new Uint8Array(bytes));return btoa(String.fromCharCode(...a)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')}
 function downloadKey(key){const blob=new Blob(['AQX Favorites — مفتاح مكتبتك\n\n'+key+'\n\nاحتفظ بهذا الملف في مكان آمن.'],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='AQX-Favorites-Recovery-Key.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
-async function request(path,token,options={}){const r=await fetch(API+path,{...options,headers:{'Content-Type':'application/json','x-aqx-guest-token':token,...(options.headers||{})},cache:'no-store'});const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.error||'تعذر الاتصال بمكتبة AQX');return b}
+async function request(path,token,options={}){const r=await fetch(API+path,{...options,headers:{'Content-Type':'application/json','apikey':API_KEY,'x-aqx-guest-token':token,...(options.headers||{})},cache:'no-store'});const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.error||'تعذر الاتصال بمكتبة AQX');return b}
 function finish(){location.replace(returnTo)}
 function showCreated(key,libraryId){$('choice').hidden=true;$('created').style.display='block';$('keyValue').textContent=key;$('libraryRef').textContent=libraryId?'رقم المكتبة: AQX-'+String(libraryId).toUpperCase():'';$('qr').replaceChildren();if(typeof QRCode==='function'){new QRCode($('qr'),{text:'https://favorites.alqurmanix.com/guest/onboarding.html#key='+encodeURIComponent(key),width:180,height:180,correctLevel:QRCode.CorrectLevel.M})}else{$('qr').textContent='استخدم المفتاح النصي أعلاه إذا لم يظهر رمز QR.'}setStatus('مفتاحك جاهز. انسخه لتنزيل نسخة تلقائيًا.')}
 function currentDeviceLabel(){

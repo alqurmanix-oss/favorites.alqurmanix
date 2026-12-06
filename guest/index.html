@@ -213,8 +213,19 @@ function goToGuestOnboarding(){
 }
 async function bootCloud(){
  if(cloudBusy)return;
- const token=localStorage.getItem(TOKEN_KEY)||'';
- // Open the guest favorites interface immediately; cloud sync is optional.
+ let token=localStorage.getItem(TOKEN_KEY)||'';
+ if(!token){
+  try{
+   const created=await api('/guest/session',{method:'POST',body:'{}'});
+   if(!created.success||!created.guest_token)throw new Error('GUEST_SESSION_CREATE_FAILED');
+   token=created.guest_token;
+   localStorage.setItem(TOKEN_KEY,token);
+  }catch(e){
+   cloudReady=false;updateCloudStatus('offline');
+   console.error('AQX guest session creation failed:',e);
+   return;
+  }
+ }
  if(token.length<8||token.length>256){cloudReady=false;updateCloudStatus('offline');return}
  cloudBusy=true;
  try{

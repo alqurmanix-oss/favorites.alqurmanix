@@ -1,4 +1,5 @@
 const API = "https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-guest";
+const API_KEY = "sb_publishable_n9SyjhXYWVPiyl8MDG67Rg_yDN3mcxN";
 const KEYS = { token: "aqx_guest_token", guestId: "aqx_guest_id", queue: "aqx_offline_queue", lastSync: "aqx_last_sync" };
 
 async function getState() {
@@ -6,7 +7,8 @@ async function getState() {
 }
 async function api(path, options = {}, token = "") {
   const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
-  if (token) headers["x-aqx-guest-token"] = token;
+  if (token) headers["apikey"] = API_KEY;
+  headers["x-aqx-guest-token"] = token;
   const response = await fetch(API + path, { ...options, headers, cache: "no-store" });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error || "HTTP_" + response.status);

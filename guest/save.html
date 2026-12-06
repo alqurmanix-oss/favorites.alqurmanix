@@ -26,7 +26,7 @@ small{display:block;color:#8b8497;margin-top:12px;font-size:11px}
 <script>
 (()=>{'use strict';
 try{window.opener=null}catch{}
-const API='https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-guest';
+const API='https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-guest',API_KEY='sb_publishable_n9SyjhXYWVPiyl8MDG67Rg_yDN3mcxN';
 const TOKEN_KEY='aqx_favorites_guest_token_v1';
 const SYNC_CODE_KEY='aqx_favorites_sync_code_v1';
 const RECOVERY_SET_KEY='aqx_favorites_recovery_key_set_v1';
@@ -42,7 +42,7 @@ function finish(ok,message){
  const b=document.createElement('button');b.type='button';b.textContent='إغلاق';b.addEventListener('click',()=>window.close());actions.appendChild(b);
 }
 async function api(path,token,options={}){
- const response=await fetch(API+path,{...options,headers:{'Content-Type':'application/json','x-aqx-guest-token':token,...(options.headers||{})},cache:'no-store'});
+ const response=await fetch(API+path,{...options,headers:{'Content-Type':'application/json','apikey':API_KEY,'x-aqx-guest-token':token,...(options.headers||{})},cache:'no-store'});
  const body=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(body.error||'تعذر الاتصال بمكتبة AQX');
  return body;

@@ -207,8 +207,8 @@ async function loadRecent(){
  const loading=document.createElement('div');loading.className='msg';loading.textContent='جارٍ تحميل المحفوظات…';box.appendChild(loading);
  try{
   const token=await unlock();
-  const r=await api('/items?limit=4&offset=0&sort=recent',token);
-  const latest=(r.items||[]).slice(0,4);
+  const r=await api('/items?limit=5&offset=0&sort=recent',token);
+  const latest=(r.items||[]).slice(0,5);
   box.replaceChildren();
   if(!latest.length){
    const empty=document.createElement('div');empty.className='empty';empty.textContent='لا توجد محفوظات حتى الآن.';box.appendChild(empty);

@@ -195,7 +195,7 @@ body.aqx-recent-popup{background:#f8f7fc!important;margin:0!important;font-famil
 (()=>{
 const KEY='aqx_favorites_guest_v1',TOKEN_KEY='aqx_favorites_guest_token_v1',RECOVERY_SET_KEY='aqx_favorites_recovery_key_set_v1',RECOVERY_EDIT_KEY='aqx_favorites_recovery_key_edit_v1',SYNC_CODE_KEY='aqx_favorites_sync_code_v1',DEVICE_TRUSTED_KEY='aqx_favorites_device_trusted_v1',SESSION_ONLY_KEY='aqx_favorites_device_session_only_v1',DEVICE_RECORD_ID_KEY='aqx_favorites_device_record_id_v1';
 const $=id=>document.getElementById(id);
-const API='https://vuszqzgldbsscuxdfhdz.supabase.co/functions/v1/aqx-favorites';
+const API='https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-guest';
 const CLOUD_MIGRATED='aqx_favorites_cloud_migrated_v1',QUEUE_KEY='aqx_favorites_pending_v1';
 let cloudReady=false,cloudBusy=false,cloudStatus="offline";
 async function api(path,options={}){const token=localStorage.getItem(TOKEN_KEY)||'';const headers={'Content-Type':'application/json',...(options.headers||{})};if(token)headers['x-aqx-guest-token']=token;const res=await fetch(API+path,{...options,headers,cache:'no-store'});const body=await res.json().catch(()=>({}));if(!res.ok)throw new Error(body.error||('HTTP_'+res.status));return body}

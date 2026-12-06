@@ -41,7 +41,7 @@ button{font:inherit;cursor:pointer}
 <script>
 (()=>{
 'use strict';
-const API='https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-guest';
+const API='https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-guest',API_KEY='sb_publishable_n9SyjhXYWVPiyl8MDG67Rg_yDN3mcxN';
 const TOKEN_KEY='aqx_favorites_guest_token_v1';
 const p=new URLSearchParams(location.search),mode=p.get('mode');
 const $=id=>document.getElementById(id);
@@ -76,7 +76,7 @@ async function unlock(){
   try{return await tokenPromise}finally{tokenPromise=null}
 }
 async function api(path,token,options={}){
- const r=await fetch(API+path,{...options,headers:{'Content-Type':'application/json','x-aqx-guest-token':token,...(options.headers||{})},cache:'no-store'});
+ const r=await fetch(API+path,{...options,headers:{'Content-Type':'application/json','apikey':API_KEY,'x-aqx-guest-token':token,...(options.headers||{})},cache:'no-store'});
  const b=await r.json().catch(()=>({}));
  if(!r.ok)throw new Error(b.error||'تعذر الاتصال بالمكتبة');
  return b;

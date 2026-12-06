@@ -1,0 +1,13 @@
+project_id = "xbraxyhqniykvgrtcfkh"
+
+[functions.aqx-favorites-api]
+verify_jwt = true
+
+[functions.aqx-favorites-core-api]
+verify_jwt = true
+
+[functions.aqx-favorites-import]
+verify_jwt = true
+
+[functions.aqx-favorites-guest]
+verify_jwt = false

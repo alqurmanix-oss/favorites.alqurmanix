@@ -134,8 +134,8 @@ async function activateForGuest(currentToken,libraryId){
  localStorage.setItem(SYNC_CODE_KEY,recoveryKey);
  localStorage.setItem(RECOVERY_SET_KEY,'1');
  localStorage.removeItem(RECOVERY_EDIT_KEY);
- try{await registerTrustedDevice(sessionToken)}
- catch(e){localStorage.setItem(TOKEN_KEY,sessionToken);sessionStorage.setItem(SESSION_ONLY_KEY,'1');setStatus('تم إنشاء مفتاح المكتبة. تعذر اعتماد الجهاز الآن؛ يمكنك المتابعة مؤقتًا ثم اعتماد الجهاز لاحقًا.')}
+ try{await registerTrustedDevice(currentToken)}
+ catch(e){localStorage.setItem(TOKEN_KEY,currentToken);sessionStorage.setItem(SESSION_ONLY_KEY,'1');setStatus('تم إنشاء مفتاح المكتبة. تعذر اعتماد الجهاز الآن؛ يمكنك المتابعة مؤقتًا ثم اعتماد الجهاز لاحقًا.')}
  showCreated(recoveryKey,libraryId);
 }
 async function createLibrary(){

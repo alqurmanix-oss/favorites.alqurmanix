@@ -213,22 +213,17 @@ function goToGuestOnboarding(){
 }
 async function bootCloud(){
  if(cloudBusy)return;
- let token=localStorage.getItem(TOKEN_KEY)||'';
- if(!token){
-  try{
+ cloudBusy=true;
+ try{
+  let token=localStorage.getItem(TOKEN_KEY)||'';
+  if(!token){
    const created=await api('/guest/session',{method:'POST',body:'{}'});
    if(!created.success||!created.guest_token)throw new Error('GUEST_SESSION_CREATE_FAILED');
    token=created.guest_token;
    localStorage.setItem(TOKEN_KEY,token);
-  }catch(e){
-   cloudReady=false;updateCloudStatus('offline');
-   console.error('AQX guest session creation failed:',e);
-   return;
+   localStorage.removeItem(CLOUD_MIGRATED);
   }
- }
- if(token.length<8||token.length>256){cloudReady=false;updateCloudStatus('offline');return}
- cloudBusy=true;
- try{
+  if(token.length<8||token.length>256)throw new Error('GUEST_SESSION_INVALID');
   const test=await fetch(API+'/items?limit=1',{headers:{'apikey':API_KEY,'x-aqx-guest-token':token},cache:'no-store'});
   if(!test.ok){
    const body=await test.json().catch(()=>({}));
@@ -236,9 +231,8 @@ async function bootCloud(){
     cloudStatus='maintenance';throw new Error(body.error||'الخدمة تحت الصيانة');
    }
    if(test.status>=500){cloudStatus='offline';throw new Error(body.error||'تعذر الاتصال بمكتبة AQX')}
-   localStorage.removeItem(TOKEN_KEY);
-   localStorage.removeItem(DEVICE_TRUSTED_KEY);
-   throw new Error(body.error||'يلزم إعادة الاتصال بالمكتبة السحابية');
+   if(test.status===401||test.status===403)localStorage.removeItem(TOKEN_KEY);
+   throw new Error(body.error||'تعذر التحقق من جلسة الضيف');
   }
   cloudReady=true;
   if(!localStorage.getItem(CLOUD_MIGRATED)&&state.items.length){
@@ -253,7 +247,8 @@ async function bootCloud(){
  }catch(e){
   cloudReady=false;
   updateCloudStatus(detectServiceStatus(e));
-  toast('الحفظ السحابي غير متاح حالياً: '+e.message+'. ستظل النسخة المحلية كما هي.',6500);
+  console.error('AQX guest database connection failed:',e);
+  toast('تعذر الاتصال بقاعدة المفضلة حالياً. ستظل النسخة المحلية متاحة.',6500);
  }finally{cloudBusy=false}
 }
 window.addEventListener('offline',()=>{cloudReady=false;updateCloudStatus('offline');});

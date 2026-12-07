@@ -93,7 +93,7 @@
       ));
       const now = Date.now();
       const ttl = Number.isSafeInteger(opts.ttlMs) && opts.ttlMs > 0 ? opts.ttlMs : DEFAULT_TTL_MS;
-      const record = { vaultId, iv: toBase64(iv), encryptedAccessKey: toBase64(ciphertext),
+      const record = { vaultId, label: String(opts.label || "هذا الجهاز").slice(0, 80), iv: toBase64(iv), encryptedAccessKey: toBase64(ciphertext),
         createdAt: now, lastUsedAt: now, expiresAt: now + ttl, version: 1 };
       await transaction(db, [DEVICE_STORE, KEY_STORE], "readwrite", tx => {
         tx.objectStore(DEVICE_STORE).put(record);
@@ -148,6 +148,38 @@
     } finally { db.close(); }
   }
 
+  async function listTrustedDevices(options) {
+    const opts = options || {};
+    const { idb } = requireBrowser(opts.environment);
+    const db = await openDb(idb);
+    try {
+      const records = await requestResult(db.transaction(DEVICE_STORE, "readonly").objectStore(DEVICE_STORE).getAll());
+      const now = Date.now();
+      const valid = [];
+      const expired = [];
+      for (const record of records || []) {
+        if (!record || typeof record.vaultId !== "string") continue;
+        if (!Number.isFinite(record.expiresAt) || record.expiresAt <= now) expired.push(record.vaultId);
+        else valid.push({
+          vaultId: record.vaultId,
+          label: String(record.label || "هذا الجهاز"),
+          createdAt: record.createdAt,
+          lastUsedAt: record.lastUsedAt,
+          expiresAt: record.expiresAt
+        });
+      }
+      if (expired.length) {
+        await transaction(db, [DEVICE_STORE, KEY_STORE], "readwrite", tx => {
+          for (const vaultId of expired) {
+            tx.objectStore(DEVICE_STORE).delete(vaultId);
+            tx.objectStore(KEY_STORE).delete(vaultId);
+          }
+        });
+      }
+      return valid;
+    } finally { db.close(); }
+  }
+
   async function revokeTrustedDevice(options) {
     const opts = options || {};
     const { idb } = requireBrowser(opts.environment);
@@ -163,7 +195,7 @@
   }
 
   root.AQXTrustedDevice = Object.freeze({
-    saveTrustedDevice, restoreTrustedDevice, revokeTrustedDevice,
+    saveTrustedDevice, restoreTrustedDevice, listTrustedDevices, revokeTrustedDevice,
     version: "1.0.0-preview", defaultTtlMs: DEFAULT_TTL_MS
   });
   if (typeof module !== "undefined" && module.exports) module.exports = root.AQXTrustedDevice;

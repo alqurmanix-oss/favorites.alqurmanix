@@ -17,7 +17,7 @@
   function requireBrowser(env) {
     const idb = env && env.indexedDB || root.indexedDB;
     const webCrypto = env && env.crypto || root.crypto;
-    if (!idb || !webCrypto || !webCrypto.subtle || !webCrypto.randomUUID) throw new Error("TRUSTED_DEVICE_UNSUPPORTED");
+    if (!idb || !webCrypto || !webCrypto.subtle) throw new Error("TRUSTED_DEVICE_UNSUPPORTED");
     return { idb, webCrypto };
   }
   function normalizePhrase(value) {

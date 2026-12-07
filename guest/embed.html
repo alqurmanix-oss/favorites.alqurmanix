@@ -109,24 +109,50 @@ let integrityObservers=[],renderingRecent=false,integrityArmed=false,integrityCh
 const FAVORITES_AD_ENGINE="https://rtrqvxurtcefxxbuqjgf.supabase.co/functions/v1/aqx-favorites-ad-delivery";
 const FAVORITES_AD_PLACEMENT="aqx_favorites_floating_icon_primary_300x250";
 const favoritesAdSession=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():"aqx-"+Date.now()+"-"+Math.random().toString(36).slice(2);
-function trackFavoritesAd(token,eventType,extra={}){
- if(!token)return;
- fetch(FAVORITES_AD_ENGINE,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"track",tracking_token:token,event_type:eventType,...extra}),keepalive:true,cache:"no-store"}).catch(()=>{});
+async function trackFavoritesAd(token,eventType,extra={}){
+ if(!token)return false;
+ try{
+  const response=await fetch(FAVORITES_AD_ENGINE,{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({action:"track",tracking_token:token,event_type:eventType,...extra}),
+   keepalive:true,cache:"no-store"
+  });
+  return response.ok;
+ }catch{return false;}
 }
 function watchFavoritesAdView(element,token){
  if(!("IntersectionObserver" in window))return;
- let timer=null,qualified=false;
+ let timer=null,recorded=false,visibleSince=0,lastRatio=0;
  const observer=new IntersectionObserver(entries=>{
   const entry=entries[0];
-  if(entry&&entry.isIntersecting&&entry.intersectionRatio>=0.5&&!qualified){
-   if(!timer)timer=setTimeout(()=>{
-    qualified=true;
-    trackFavoritesAd(token,"qualified_impression",{visibility_ratio:0.5,visible_ms:1000,signals:{visibility_confirmed:true}});
-    observer.disconnect();
-   },1000);
-  }else if(timer){clearTimeout(timer);timer=null;}
- },{threshold:[0,0.5,1]});
+  const visible=!!entry&&entry.isIntersecting&&entry.intersectionRatio>=0.5&&document.visibilityState==="visible";
+  if(visible&&!recorded){
+   lastRatio=entry.intersectionRatio;
+   if(!timer){
+    visibleSince=Date.now();
+    timer=setTimeout(async()=>{
+     const visibleMs=Date.now()-visibleSince;
+     recorded=await trackFavoritesAd(token,"impression",{
+      visibility_ratio:lastRatio,visible_ms:visibleMs,
+      signals:{visibility_confirmed:true,human_interaction:true,interaction_count:1}
+     });
+     if(recorded){
+      await trackFavoritesAd(token,"qualified_impression",{
+       visibility_ratio:lastRatio,visible_ms:visibleMs,
+       signals:{visibility_confirmed:true,human_interaction:true,interaction_count:1}
+      });
+      observer.disconnect();
+     }else{timer=null;}
+    },1000);
+   }
+  }else if(!visible&&timer){
+   clearTimeout(timer);timer=null;visibleSince=0;
+  }
+ },{threshold:[0,0.5,0.75,1]});
  observer.observe(element);
+ document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState!=="visible"&&timer){clearTimeout(timer);timer=null;visibleSince=0;}
+ });
 }
 async function loadFavoritesAd(target){
  try{
@@ -157,7 +183,7 @@ async function loadFavoritesAd(target){
   image.src=ad.image_url;image.alt=ad.title||"Advertisement";image.width=300;image.height=250;image.loading="eager";image.referrerPolicy="no-referrer";
   image.style.cssText="display:block;width:300px;height:250px;max-width:100%;object-fit:contain;border:0";
   link.appendChild(image);
-  link.addEventListener("click",()=>trackFavoritesAd(token,"click",{signals:{human_interaction:true}}));
+  link.addEventListener("click",()=>{trackFavoritesAd(token,"click",{visibility_ratio:1,visible_ms:1000,signals:{human_interaction:true,interaction_count:2}});});
   image.addEventListener("load",()=>{trackFavoritesAd(token,"impression");watchFavoritesAdView(link,token)},{once:true});
   target.appendChild(link);
  }catch(error){console.error("AQX Ad delivery failed:",error);}

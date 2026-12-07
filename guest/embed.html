@@ -18,7 +18,6 @@ button{font:inherit;cursor:pointer}
 #panel{display:none;position:fixed;left:58px;top:50%;transform:translateY(-50%);width:310px;max-width:calc(100vw - 65px);height:min(490px,calc(100vh - 24px));background:#fff;border:1px solid #e9e3f5;border-radius:18px;box-shadow:0 12px 40px #24174435;overflow:hidden;z-index:11}
 #panel.open{display:flex;flex-direction:column}
 #items{padding:8px 10px;overflow:auto;flex:1;min-height:0}
-#ad-block{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:100%;margin:10px auto;padding:0 0 10px;overflow:visible} .aqx-ad-slot{display:flex;justify-content:center;align-items:center;width:300px;height:250px;max-width:100%;flex:none;overflow:hidden;border-bottom:1px solid #f0edf5}
 .head{gap:10px}.head .brand-link{color:#6d4bd1;text-decoration:none;font-weight:900}
 .head .head-actions{display:flex;align-items:center;gap:9px}.head .close-panel{border:0;background:#f2effb;color:#6d4bd1;border-radius:9px;width:30px;height:30px;font-size:20px;line-height:1}
 .head{padding:15px 16px;background:#faf8ff;border-bottom:1px solid #eee9f6;display:flex;justify-content:space-between;align-items:center}
@@ -40,7 +39,6 @@ button{font:inherit;cursor:pointer}
 <script>
 (()=>{
 'use strict';
-const AD_CONTROL='https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-ad-control';
 const API='https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-guest',API_KEY='sb_publishable_n9SyjhXYWVPiyl8MDG67Rg_yDN3mcxN';
 const TOKEN_KEY='aqx_favorites_guest_token_v1';
 const p=new URLSearchParams(location.search),mode=p.get('mode');
@@ -106,61 +104,10 @@ function save(){
  status.textContent='تم فتح نافذة AQX لإتمام الحفظ…';
 }
 function safeText(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-let integrityObservers=[],renderingRecent=false,integrityArmed=false,integrityCheck=()=>{};
-async function loadFavoritesAd(slot){
- if(!slot)return;
- try{
-  const response=await fetch(AD_CONTROL,{method:"GET",headers:{"apikey":API_KEY},cache:"no-store",credentials:"omit"});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||data.ok!==true||!data.is_active||!data.creative_html){slot.replaceChildren();return;}
-  const frame=document.createElement("iframe");
-  frame.title="AQX Favorites advertisement";
-  frame.width="300";frame.height="250";
-  frame.setAttribute("sandbox","allow-scripts allow-popups allow-forms");
-  frame.setAttribute("referrerpolicy","no-referrer");
-  frame.style.cssText="display:block;width:300px;height:250px;max-width:100%;border:0;overflow:hidden;background:transparent;";
-  frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;width:300px;height:250px;overflow:hidden;background:transparent}*{box-sizing:border-box}</style></head><body>'+data.creative_html+'</body></html>';
-  slot.replaceChildren(frame);
- }catch{slot.replaceChildren();}
-}
-function mountAd(box){
- const existing=box.querySelector("#ad-block");
- if(existing){loadFavoritesAd(existing.querySelector("#aqx-favorites-ad-300x250"));return existing;}
- const wrap=document.createElement("div");
- wrap.id="ad-block";
- wrap.style.cssText="display:flex;justify-content:center;align-items:center;width:300px;height:250px;max-width:100%;margin:10px auto;padding:0;border-bottom:1px solid #f0edf5;overflow:hidden;";
- const inner=document.createElement("div");
- inner.id="aqx-favorites-ad-300x250";
- inner.style.cssText="display:block;width:300px;height:250px;max-width:100%;overflow:hidden;background:transparent;";
- wrap.appendChild(inner);
- box.appendChild(wrap);
- loadFavoritesAd(inner);
- const brandNode=$("aqxBrand");
- const head=brandNode&&brandNode.parentElement;
- const verify=()=>{
-  if(renderingRecent||!integrityArmed)return;
-  const currentBrand=$("aqxBrand");
-  const brandPresent=!!currentBrand&&!!currentBrand.querySelector("a.brand-link");
-  const adPresent=!!$("ad-block")&&!!$("aqx-favorites-ad-300x250");
-  if(!brandPresent||!adPresent)signalViolation();
- };
- const observe=(target)=>{
-  if(!target)return;
-  const observer=new MutationObserver(verify);
-  observer.observe(target,{childList:true});
-  integrityObservers.push(observer);
- };
- observe(box);
- observe(head);
- observe(brandNode);
- integrityArmed=true;
- integrityCheck=verify;
- return wrap;
-}
+let renderingRecent=false;
 async function loadRecent(){
  renderingRecent=true;
  const box=$('items');box.replaceChildren();
- const earlyAd=mountAd(box);
  const loading=document.createElement('div');loading.className='msg';loading.textContent='جارٍ تحميل المحفوظات…';box.appendChild(loading);
  try{
   const token=await unlock();
@@ -169,7 +116,7 @@ async function loadRecent(){
   box.replaceChildren();
   if(!latest.length){
    const empty=document.createElement('div');empty.className='empty';empty.textContent='لا توجد محفوظات حتى الآن.';box.appendChild(empty);
-   box.appendChild(earlyAd);renderingRecent=false;integrityCheck();return;
+   renderingRecent=false;return;
   }
   latest.forEach((x,index)=>{
    const card=document.createElement('div');card.className='item';
@@ -183,14 +130,12 @@ async function loadRecent(){
    const sm=document.createElement('small');sm.textContent=x.url;
    const read=document.createElement('a');read.className='read';read.href=x.url;read.target='_blank';read.rel='noopener noreferrer';read.textContent='أكمل القراءة ←';
    body.append(b,sm,read);card.append(thumb,body);box.appendChild(card);
-   if(index===1)box.appendChild(earlyAd);
   });
-  if(!earlyAd.isConnected)box.appendChild(earlyAd);
-  renderingRecent=false;integrityCheck();
+  renderingRecent=false;
  }catch(e){
   box.replaceChildren();const msg=document.createElement('div');msg.className='msg';msg.textContent=e.message||'تعذر تحميل المحفوظات';
   const link=document.createElement('a');link.href='https://favorites.alqurmanix.com/guest/index.html';link.textContent='فتح مكتبتي أو إنشاء مكتبة جديدة';link.style.cssText='display:block;margin:10px auto;color:#6d4bd1;font-weight:800;text-decoration:underline;text-align:center';
-  box.append(msg,link,earlyAd);renderingRecent=false;integrityCheck();
+  box.append(msg,link);renderingRecent=false;
  }
 }
 if(mode==='save'){

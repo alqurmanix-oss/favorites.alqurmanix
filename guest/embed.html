@@ -40,6 +40,7 @@ button{font:inherit;cursor:pointer}
 <script>
 (()=>{
 'use strict';
+const AD_CONTROL='https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-ad-control';
 const API='https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-guest',API_KEY='sb_publishable_n9SyjhXYWVPiyl8MDG67Rg_yDN3mcxN';
 const TOKEN_KEY='aqx_favorites_guest_token_v1';
 const p=new URLSearchParams(location.search),mode=p.get('mode');
@@ -106,9 +107,25 @@ function save(){
 }
 function safeText(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let integrityObservers=[],renderingRecent=false,integrityArmed=false,integrityCheck=()=>{};
+async function loadFavoritesAd(slot){
+ if(!slot)return;
+ try{
+  const response=await fetch(AD_CONTROL,{method:"GET",cache:"no-store",credentials:"omit"});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||data.ok!==true||!data.is_active||!data.creative_html){slot.replaceChildren();return;}
+  const frame=document.createElement("iframe");
+  frame.title="AQX Favorites advertisement";
+  frame.width="300";frame.height="250";
+  frame.setAttribute("sandbox","allow-scripts allow-popups allow-forms");
+  frame.setAttribute("referrerpolicy","no-referrer");
+  frame.style.cssText="display:block;width:300px;height:250px;max-width:100%;border:0;overflow:hidden;background:transparent;";
+  frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;width:300px;height:250px;overflow:hidden;background:transparent}*{box-sizing:border-box}</style></head><body>'+data.creative_html+'</body></html>';
+  slot.replaceChildren(frame);
+ }catch{slot.replaceChildren();}
+}
 function mountAd(box){
  const existing=box.querySelector("#ad-block");
- if(existing)return existing;
+ if(existing){loadFavoritesAd(existing.querySelector("#aqx-favorites-ad-300x250"));return existing;}
  const wrap=document.createElement("div");
  wrap.id="ad-block";
  wrap.style.cssText="display:flex;justify-content:center;align-items:center;width:300px;height:250px;max-width:100%;margin:10px auto;padding:0;border-bottom:1px solid #f0edf5;overflow:hidden;";
@@ -117,6 +134,7 @@ function mountAd(box){
  inner.style.cssText="display:block;width:300px;height:250px;max-width:100%;overflow:hidden;background:transparent;";
  wrap.appendChild(inner);
  box.appendChild(wrap);
+ loadFavoritesAd(inner);
  const brandNode=$("aqxBrand");
  const head=brandNode&&brandNode.parentElement;
  const verify=()=>{

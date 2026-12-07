@@ -167,26 +167,20 @@ function mountAd(box){
  if(existing)return existing;
  const wrap=document.createElement("div");
  wrap.id="ad-block";
- wrap.style.cssText="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:100%;margin:10px auto;padding:0 0 10px;overflow:visible;";
+ wrap.style.cssText="display:flex;justify-content:center;align-items:center;width:300px;height:250px;max-width:100%;margin:10px auto;padding:0;border-bottom:1px solid #f0edf5;overflow:hidden;";
+ const inner=document.createElement("div");
+ inner.id="aqx-favorites-ad-300x250";
+ inner.style.cssText="width:100%;height:100%;min-width:0;overflow:hidden;";
+ wrap.appendChild(inner);
+ box.appendChild(wrap);
+ loadFavoritesAd(inner).catch(()=>{});
  const brandNode=$("aqxBrand");
  const head=brandNode&&brandNode.parentElement;
- for(let slot=1;slot<=2;slot++){
-  const slotBox=document.createElement("div");
-  slotBox.className="aqx-ad-slot";
-  slotBox.id="aqx-ad-slot-"+slot;
-  const inner=document.createElement("div");
-  inner.id="aqx-ad-inner"+(slot===1?"":"-"+slot);
-  inner.style.cssText="width:100%;height:100%;min-width:0;overflow:hidden;";
-  slotBox.appendChild(inner);
-  wrap.appendChild(slotBox);
-  loadFavoritesAd(inner,slot).catch(()=>{});
- }
- box.appendChild(wrap);
  const verify=()=>{
   if(renderingRecent||!integrityArmed)return;
   const currentBrand=$("aqxBrand");
   const brandPresent=!!currentBrand&&!!currentBrand.querySelector("a.brand-link");
-  const adPresent=!!$("ad-block")&&!!$("aqx-ad-inner")&&!!$("aqx-ad-inner-2");
+  const adPresent=!!$("ad-block")&&!!$("aqx-favorites-ad-300x250");
   if(!brandPresent||!adPresent)signalViolation();
  };
  const observe=(target)=>{

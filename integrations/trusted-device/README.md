@@ -1,44 +1,54 @@
-# AQX Guest Vault — Trusted Device helper (1.0.0 preview)
+# AQX Guest Vault — Trusted Device helper (1.1.0 preview)
 
-This module adds an optional remembered-device path without changing Guest Vault's existing cryptographic format or recovery phrase.
+Optional remembered-device support for the existing AQX Guest Vault SDK 0.1.0-preview.
 
 ## Security behavior
 
-- The 24-word recovery phrase is never persisted.
-- The helper derives the existing 32-byte BIP-39 entropy/access key in memory.
-- It generates a non-extractable AES-256-GCM CryptoKey and stores it using IndexedDB structured cloning.
-- The access key is encrypted with that key before the record is persisted in IndexedDB.
-- The default remembered-device lifetime is 30 days. Expired records are deleted when next accessed.
-- Revocation removes both the encrypted record and the local CryptoKey.
-- If IndexedDB cannot persist a non-extractable CryptoKey, the helper fails closed; it does not fall back to localStorage.
+- A vault is located by its non-secret UUID `vaultId`; the 24-word recovery phrase remains the cross-device recovery method.
+- The helper converts the phrase to the existing 32-byte BIP-39 entropy/access key in memory.
+- It encrypts that key using AES-256-GCM with a non-extractable Web Crypto key persisted through IndexedDB structured cloning.
+- Neither the phrase nor plaintext access key is written to localStorage, sessionStorage, cookies, or IndexedDB.
+- Default trusted-device lifetime: 30 days. Expired entries are removed when the list is read or a vault is opened.
+- Users can inspect remembered vault metadata and explicitly revoke a device record.
+- Unsupported browsers fail closed. There is no plaintext fallback.
 
 ## API
 
-Load this file after the AQX Guest Vault SDK.
+Load the AQX Guest Vault SDK, its pinned official BIP-39 adapter, and this helper.
 
-    // After creating a vault, and only after the user confirms they saved the phrase:
-    await AQXTrustedDevice.saveTrustedDevice({
-      vaultId: created.vaultId,
-      recoveryPhrase: created.recoveryPhrase,
-      bip39
-    });
+```js
+const vault = AQXGuestVault.create({ publishableKey, bip39 });
 
-    // On a later visit, offer this as an optional quick-open path:
-    const restored = await AQXTrustedDevice.restoreTrustedDevice({
-      vaultId: knownVaultId,
-      bip39,
-      vault // AQXGuestVault.create({ publishableKey, bip39 })
-    });
+// After createVault() and after the user confirms saving BOTH vaultId and phrase:
+await AQXTrustedDevice.saveTrustedDevice({
+  vaultId: created.vaultId,
+  recoveryPhrase: created.recoveryPhrase,
+  bip39,
+  label: "هاتف المستخدم"
+});
 
-    // User chooses "forget this device":
-    await AQXTrustedDevice.revokeTrustedDevice({ vaultId: knownVaultId });
+// On a later visit:
+const devices = await AQXTrustedDevice.listTrustedDevices();
+const restored = await AQXTrustedDevice.restoreTrustedDevice({
+  vaultId: devices[0].vaultId,
+  bip39,
+  vault // the SDK instance above
+});
 
-For a new browser/device, use the 24-word recovery phrase to restore normally. After successful recovery, the user may choose to trust that device.
+// Forget this device for this vault:
+await AQXTrustedDevice.revokeTrustedDevice({ vaultId: devices[0].vaultId });
+```
 
-## Important limitation
+`vault` is the SDK instance returned by `AQXGuestVault.create(...)`; it exposes `restoreVault(vaultId, recoveryPhrase)`. The helper reconstructs the phrase in memory from the encrypted entropy and passes it to the SDK. It does not alter the Guest Vault encryption/KDF format.
 
-This protects the key at rest from casual inspection of IndexedDB; it is not hardware-backed authentication and does not protect against same-origin XSS, malicious extensions, or malware running as the user. Do not describe it as protection against those threats. Use HTTPS, a strict CSP, dependency pinning, and XSS prevention. Do not store the phrase, access key, or any service-role key in localStorage, sessionStorage, analytics, or logs.
+## Recovery requirements
 
-## Compatibility
+The current Guest Vault API requires BOTH the UUID `vaultId` and the 24-word phrase. Preserve them together in the user's recovery card/QR/export. The UUID alone is not an access credential; the phrase alone cannot locate the vault.
 
-Requires a secure context, Web Crypto AES-GCM, IndexedDB, and browser support for structured-cloning non-extractable CryptoKeys. Unsupported browsers must fall back to explicit recovery-phrase entry; never store the key in plaintext.
+## Limitations
+
+This is at-rest protection, not hardware-backed authentication. Same-origin XSS, malicious extensions, or malware running as the user may invoke the non-extractable key. Use HTTPS, strict CSP, dependency pinning, and XSS prevention. IndexedDB CryptoKey structured-clone behavior must be tested on supported real browsers before production.
+
+## Test
+
+`node --check aqx-trusted-device.js && node test.js` runs syntax and fail-closed smoke checks. It does not replace browser integration tests.

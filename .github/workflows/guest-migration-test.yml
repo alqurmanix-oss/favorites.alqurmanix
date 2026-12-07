@@ -1,0 +1,32 @@
+name: AQX Guest Migration Bridge Tests
+
+on:
+  pull_request:
+    paths:
+      - "integrations/guest-migration/**"
+      - ".github/workflows/guest-migration-test.yml"
+  push:
+    branches:
+      - "feature/guest-vault-migration-bridge-v0-2"
+    paths:
+      - "integrations/guest-migration/**"
+      - ".github/workflows/guest-migration-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Syntax check
+        run: node --check integrations/guest-migration/aqx-guest-migration.js
+      - name: Run mocked API tests
+        working-directory: integrations/guest-migration
+        run: node test.js

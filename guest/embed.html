@@ -110,7 +110,7 @@ let integrityObservers=[],renderingRecent=false,integrityArmed=false,integrityCh
 async function loadFavoritesAd(slot){
  if(!slot)return;
  try{
-  const response=await fetch(AD_CONTROL,{method:"GET",cache:"no-store",credentials:"omit"});
+  const response=await fetch(AD_CONTROL,{method:"GET",headers:{"apikey":API_KEY},cache:"no-store",credentials:"omit"});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||data.ok!==true||!data.is_active||!data.creative_html){slot.replaceChildren();return;}
   const frame=document.createElement("iframe");

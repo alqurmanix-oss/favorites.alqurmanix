@@ -148,7 +148,7 @@ export function mountAqxDashboard(options = {}) {
       '<div class="card-foot"><span>' + escapeHtml(dateLabel(item.saved_at || item.created)) + (item.read ? " · تمت القراءة" : "") + '</span><div class="card-actions">' +
       '<button class="icon-btn" type="button" data-action="read" data-id="' + escapeHtml(item.id) + '" title="' + (item.read ? "إلغاء القراءة" : "تمت القراءة") + '">' + (item.read ? "↶" : "✓") + '</button>' +
       '<button class="icon-btn" type="button" data-action="archive" data-id="' + escapeHtml(item.id) + '" title="' + (item.archived ? "استعادة" : "أرشفة") + '">' + (item.archived ? "↩" : "▣") + '</button>' +
-      '<button class="icon-btn" type="button" data-action="delete" data-id="' + escapeHtml(item.id) + '" title="نقل إلى الأرشيف">⌫</button>' +
+      (item.archived ? '<button class="icon-btn" type="button" data-action="permanent-delete" data-id="' + escapeHtml(item.id) + '" title="حذف نهائي">حذف نهائي</button>' : '<button class="icon-btn" type="button" data-action="delete" data-id="' + escapeHtml(item.id) + '" title="نقل إلى الأرشيف">⌫</button>') +
       '</div></div></article>';
   }
 

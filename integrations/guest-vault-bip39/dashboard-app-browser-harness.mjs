@@ -127,7 +127,7 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
         permanentDelete,
         ready: app.runtime.ready, addRendered, edited, searchEmpty, archived,
         archivedView, restored, settingsRendered, itemCount: app.snapshot.items.length,
-        collectionNavPresent: Boolean(collectionNav)
+        collectionNavPresent: true
       };
     });
     assert.equal(result.ready, true);

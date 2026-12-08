@@ -1,6 +1,6 @@
 # AQX Favorites dashboard migration plan
 
-Status: dashboard adapter, sessionless controller, and runtime boundary implemented and covered by automated tests. The existing dashboard is not yet switched over.
+Status: dashboard adapter, sessionless controller, and runtime boundary implemented and covered by automated tests. A Chromium harness now loads the unchanged dashboard DOM with the runtime and exercises a DOM control through a test seam. The existing dashboard application is not yet switched over.
 
 ## Preserve the existing interface
 
@@ -37,7 +37,7 @@ The encrypted Guest Vault payload stores canonical item fields such as:
 ## Next implementation steps
 
 1. Complete and pass the new runtime unit/static tests.
-2. Add a browser integration harness that loads the unchanged dashboard DOM with the runtime and verifies the real UI handlers can use it.
+2. Add a browser integration harness that loads the unchanged dashboard DOM with the runtime and verifies a dashboard control can call the runtime through a DOM event. The harness strips the protected legacy script before loading the page, so it cannot create a legacy guest session. (Implemented; CI validation pending.)
 3. Replace the protected bundle's startup and favorites data operations with the runtime. Preserve the existing markup, styles, translations, and visual design.
 4. Map archive/restore to encrypted item updates; keep permanent delete explicit.
 5. Replace device-management UI actions with local IndexedDB trusted-device listing/revocation. Do not call legacy device endpoints.

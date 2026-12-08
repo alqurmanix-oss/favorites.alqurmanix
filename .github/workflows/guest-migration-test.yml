@@ -39,6 +39,10 @@ jobs:
       - name: Run trusted-device fail-closed tests
         working-directory: integrations/trusted-device
         run: node test.js
+      - name: Syntax check Guest Vault adapters
+        run: |
+          node --check integrations/guest-vault-bip39/aqx-bip39-adapter.js
+          node --check integrations/guest-vault-bip39/aqx-guest-favorites-adapter.js
       - name: Install pinned BIP-39 dependency
         working-directory: integrations/guest-vault-bip39
         run: npm install --ignore-scripts --no-audit --no-fund

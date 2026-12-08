@@ -106,12 +106,12 @@
     }
   }
 
-  async function restoreTrustedDevice(options) {
+  async function withTrustedDevice(options) {
     const opts = options || {};
     const { idb, webCrypto } = requireBrowser(opts.environment);
     const vaultId = validateVaultId(opts.vaultId);
     const bip39 = requireBip39(opts.bip39);
-    if (!opts.vault || typeof opts.vault.restoreVault !== "function") throw new Error("GUEST_VAULT_SDK_REQUIRED");
+    if (typeof opts.run !== "function") throw new Error("TRUSTED_DEVICE_CALLBACK_REQUIRED");
     const db = await openDb(idb);
     try {
       const deviceTx = db.transaction(DEVICE_STORE, "readonly");
@@ -139,13 +139,22 @@
       if (accessKey.length !== 32) { accessKey.fill(0); throw new Error("TRUSTED_DEVICE_KEY_INVALID"); }
       try {
         const phrase = normalizePhrase(await bip39.entropyToMnemonic(accessKey));
-        const restored = await opts.vault.restoreVault(vaultId, phrase);
+        const result = await opts.run(Object.freeze({ vaultId, recoveryPhrase: phrase }));
         await transaction(db, [DEVICE_STORE], "readwrite", tx => {
           tx.objectStore(DEVICE_STORE).put({ ...record, lastUsedAt: Date.now() });
         });
-        return restored;
+        return result;
       } finally { accessKey.fill(0); }
     } finally { db.close(); }
+  }
+
+  async function restoreTrustedDevice(options) {
+    const opts = options || {};
+    if (!opts.vault || typeof opts.vault.restoreVault !== "function") throw new Error("GUEST_VAULT_SDK_REQUIRED");
+    return withTrustedDevice({
+      ...opts,
+      run: ({ vaultId, recoveryPhrase }) => opts.vault.restoreVault(vaultId, recoveryPhrase)
+    });
   }
 
   async function listTrustedDevices(options) {
@@ -195,7 +204,7 @@
   }
 
   root.AQXTrustedDevice = Object.freeze({
-    saveTrustedDevice, restoreTrustedDevice, listTrustedDevices, revokeTrustedDevice,
+    saveTrustedDevice, restoreTrustedDevice, withTrustedDevice, listTrustedDevices, revokeTrustedDevice,
     version: "1.1.0-preview", defaultTtlMs: DEFAULT_TTL_MS
   });
   if (typeof module !== "undefined" && module.exports) module.exports = root.AQXTrustedDevice;

@@ -150,6 +150,7 @@
 
   async function restoreTrustedDevice(options) {
     const opts = options || {};
+    requireBrowser(opts.environment);
     if (!opts.vault || typeof opts.vault.restoreVault !== "function") throw new Error("GUEST_VAULT_SDK_REQUIRED");
     return withTrustedDevice({
       ...opts,

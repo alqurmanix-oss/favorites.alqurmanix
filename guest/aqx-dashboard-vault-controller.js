@@ -8,7 +8,9 @@ import { createAqxDashboardVaultAdapter } from "./aqx-dashboard-vault-adapter.js
 const RECOVERY_REQUIRED = new Set([
   "TRUSTED_DEVICE_NOT_FOUND",
   "TRUSTED_DEVICE_EXPIRED",
-  "TRUSTED_DEVICE_DECRYPT_FAILED"
+  "TRUSTED_DEVICE_DECRYPT_FAILED",
+  "TRUSTED_DEVICE_KEY_INVALID",
+  "TRUSTED_DEVICE_NOT_FOUND"
 ]);
 
 export function createAqxDashboardVaultController(options = {}) {
@@ -93,6 +95,23 @@ export function createAqxDashboardVaultController(options = {}) {
     remove: (...args) => mutate("remove", ...args),
     importBatch: (...args) => mutate("importBatch", ...args),
     updateCollections: (...args) => mutate("updateCollections", ...args),
+    async listRememberedDevices() {
+      if (typeof vaultApp.listRememberedDevices !== "function") {
+        throw new Error("TRUSTED_DEVICE_MANAGEMENT_UNAVAILABLE");
+      }
+      return vaultApp.listRememberedDevices();
+    },
+    async revokeRememberedDevice(vaultId = activeVaultId) {
+      if (typeof vaultApp.revokeRememberedDevice !== "function") {
+        throw new Error("TRUSTED_DEVICE_MANAGEMENT_UNAVAILABLE");
+      }
+      const result = await vaultApp.revokeRememberedDevice(vaultId);
+      if (String(vaultId) === activeVaultId) {
+        adapter = null;
+        activeVaultId = "";
+      }
+      return result;
+    },
     close() {
       adapter = null;
       activeVaultId = "";

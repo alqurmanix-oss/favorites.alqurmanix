@@ -23,6 +23,7 @@ button{font:inherit;cursor:pointer}
 .head{padding:15px 16px;background:#faf8ff;border-bottom:1px solid #eee9f6;display:flex;justify-content:space-between;align-items:center}
 .head strong{font-size:14px}.head button{border:0;background:transparent;color:#6d4bd1;font-size:22px}
 #items{padding:10px 12px;overflow:auto;flex:1}
+.aqx-ad-slot{width:100%;min-height:250px;margin:12px auto;display:flex;justify-content:center;align-items:center;overflow:hidden}.aqx-ad-slot ins{display:block;width:300px;height:250px;max-width:100%}
 .item{display:flex;align-items:center;gap:10px;padding:11px 8px;border-bottom:1px solid #f0edf5;color:#29233c;min-width:0}
 .thumb{width:54px;height:54px;flex:none;border-radius:11px;object-fit:cover;background:#f2effb;border:1px solid #eee9f6}
 .thumb.fallback{object-fit:contain;padding:13px}
@@ -130,6 +131,19 @@ async function loadRecent(){
    const sm=document.createElement('small');sm.textContent=x.url;
    const read=document.createElement('a');read.className='read';read.href=x.url;read.target='_blank';read.rel='noopener noreferrer';read.textContent='أكمل القراءة ←';
    body.append(b,sm,read);card.append(thumb,body);box.appendChild(card);
+   if(index===1){
+    const slot=document.createElement('div');slot.className='aqx-ad-slot';slot.setAttribute('aria-label','مساحة إعلانية');
+    const placement=document.createElement('ins');placement.className='p5aadafa7f9';
+    placement.style.cssText='display:block;width:300px;height:250px;max-width:100%;margin:0 auto';
+    placement.setAttribute('data-width','300');placement.setAttribute('data-height','250');
+    placement.setAttribute('data-domain','//data527.click');
+    placement.setAttribute('data-affquery','/9be403d6a3ed12575095/5aadafa7f9/?placementName=mofadela');
+    slot.appendChild(placement);box.appendChild(slot);
+    if(!document.querySelector('script[data-aqx-recent-ad]')){
+     const adScript=document.createElement('script');adScript.src='https://data527.click/js/responsive.js';
+     adScript.async=true;adScript.dataset.aqxRecentAd='1';slot.appendChild(adScript);
+    }
+   }
   });
   renderingRecent=false;
  }catch(e){

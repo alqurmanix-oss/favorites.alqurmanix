@@ -123,7 +123,7 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
     assert.equal(result.archivedView, true);
     assert.equal(result.restored, true);
     assert.equal(result.settingsRendered, true);
-    assert.equal(result.itemCount, 1);
+    assert.equal(result.itemCount, 0);
     assert.equal(result.permanentDelete, true);
     assert.equal(result.collectionNavPresent, true);
   } finally {

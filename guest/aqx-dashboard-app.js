@@ -234,8 +234,13 @@ export function mountAqxDashboard(options = {}) {
       collection: "",
       tags: []
     })).filter(row => row.url);
-    const unique = [...new Map(rows.map(row => [row.url, row])).values()];
-    if (!unique.length) throw new Error("لم نعثر على روابط صالحة في ملف HTML.");
+    const existing = new Set(snapshot.items.map(item => safeUrl(item.url)).filter(Boolean));
+    const unique = [...new Map(rows.map(row => [row.url, row])).values()]
+      .filter(row => !existing.has(row.url));
+    if (!unique.length) {
+      setStatus(rows.length ? "كل الروابط في الملف محفوظة بالفعل." : "لم نعثر على روابط صالحة في ملف HTML.");
+      return;
+    }
     await runtime.importBatch(unique);
     setStatus("تم استيراد " + unique.length + " رابطًا.");
   }

@@ -24,7 +24,7 @@ for (const [name, source] of [
   ["aqx-guest-vault-app.js", vaultBridge], ["aqx-dashboard-vault-controller.js", dashboardController],
   ["aqx-dashboard-runtime.js", dashboardRuntime], ["save.html", savePage],
   ["save-app.js", saveApp], ["recent.html", recentPage], ["recent-app.js", recentApp],
-  ["embed.html", embedPage], ["embed-app.js", embedApp]
+  ["embed.html", embedPage], ["embed-app.js", embedApp],
   ["index.html", dashboardPage], ["aqx-dashboard-app.js", dashboardApp],
   ["aqx-dashboard-entry.js", dashboardEntry]
 ]) {

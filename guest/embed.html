@@ -155,10 +155,12 @@ async function loadRecent(){
     placement.setAttribute('data-domain','//data527.click');
     placement.setAttribute('data-affquery','/9be403d6a3ed12575095/e85060607f/?placementName=mofadela1');
     slot.appendChild(placement);box.appendChild(slot);
-    if(!document.querySelector('script[data-aqx-recent-ad]')){
-     const adScript=document.createElement('script');adScript.src='https://data527.click/js/responsive.js';
-     adScript.async=true;adScript.dataset.aqxRecentAd='1';placement.appendChild(adScript);
-    }
+    // Each panel opening creates a fresh placement. Reload the provider tag
+    // for this newly-created <ins>; a one-time global loader leaves later slots empty.
+    const adScript=document.createElement('script');
+    adScript.src='https://data527.click/js/responsive.js';
+    adScript.async=true;
+    placement.appendChild(adScript);
    }
   });
   renderingRecent=false;

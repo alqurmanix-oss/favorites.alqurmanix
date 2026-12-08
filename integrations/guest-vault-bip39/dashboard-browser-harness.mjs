@@ -11,9 +11,11 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
   const root = resolve(process.cwd(), "../..");
   const htmlPath = resolve(root, "guest/index.html");
   const runtimePath = resolve(root, "guest/aqx-dashboard-runtime.js");
+  const bindingsPath = resolve(root, "guest/aqx-dashboard-dom-bindings.js");
   const html = await readFile(htmlPath, "utf8");
   const tempDir = await mkdtemp(resolve(tmpdir(), "aqx-dashboard-browser-"));
   const bundlePath = resolve(tempDir, "dashboard-runtime.js");
+  const bindingsBundlePath = resolve(tempDir, "dashboard-dom-bindings.js");
 
   // Keep the real dashboard markup and styles, but omit the protected legacy
   // application loader so the harness cannot create legacy guest sessions.
@@ -32,11 +34,23 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
     target: ["chrome120"]
   });
 
+
+  await build({
+    entryPoints: [bindingsPath],
+    bundle: true,
+    format: "iife",
+    globalName: "AQXDashboardDomBindings",
+    outfile: bindingsBundlePath,
+    platform: "browser",
+    target: ["chrome120"]
+  });
+
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage();
     await page.setContent(dashboardDom, { waitUntil: "domcontentloaded" });
     await page.addScriptTag({ path: bundlePath });
+    await page.addScriptTag({ path: bindingsBundlePath });
 
     const result = await page.evaluate(async () => {
       const stored = { items: [], collections: [], revision: 0 };
@@ -97,24 +111,54 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
       });
       const start = await runtime.start();
 
-      // Exercise the real dashboard's existing add control as a DOM event.
-      const addButton = document.getElementById("addTop");
-      addButton.addEventListener("click", async () => {
-        await runtime.add({
-          title: "Browser harness favorite",
-          url: "https://example.com/aqx-harness",
-          description: "DOM-to-runtime smoke test"
-        });
+      const errors = [];
+      const savedSnapshots = [];
+      const unbind = window.AQXDashboardDomBindings.bindAqxDashboardDom({
+        root: document,
+        runtime,
+        confirmDelete: () => true,
+        onError: error => errors.push(String(error?.message || error)),
+        onSaved: snapshot => savedSnapshots.push(snapshot)
       });
-      addButton.click();
+
+      document.getElementById("itemTitle").value = "Browser harness favorite";
+      document.getElementById("itemUrl").value = "https://example.com/aqx-harness";
+      document.getElementById("itemDesc").value = "DOM-to-runtime smoke test";
+      document.getElementById("itemCollection").value = "";
+      document.getElementById("itemTags").value = "browser, guest";
+      document.getElementById("itemForm").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
       await new Promise(resolve => setTimeout(resolve, 0));
+
+      const saved = runtime.snapshot.items[0];
+      const actions = document.createElement("div");
+      actions.innerHTML = '<button data-action="read" data-id="' + saved.id + '">read</button><button data-action="archive" data-id="' + saved.id + '">archive</button><button data-action="delete" data-id="' + saved.id + '">delete</button>';
+      document.getElementById("contentArea").appendChild(actions);
+      actions.querySelector('[data-action="read"]').click();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const readState = runtime.snapshot.items[0]?.read;
+      actions.querySelector('[data-action="archive"]').click();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const archivedState = runtime.snapshot.items[0]?.archived;
+      actions.querySelector('[data-action="archive"]').click();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const restoredState = runtime.snapshot.items[0]?.archived;
+      actions.querySelector('[data-action="delete"]').click();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      unbind();
 
       return {
         present,
         startStatus: start.status,
         ready: runtime.ready,
         itemCount: runtime.snapshot.items.length,
-        itemUrl: runtime.snapshot.items[0]?.url || "",
+        itemUrl: saved.url,
+        itemTitle: saved.title,
+        tags: saved.tags,
+        readState,
+        archivedState,
+        restoredState,
+        savedCallbacks: savedSnapshots.length,
+        errors,
         vaultId: runtime.vaultId
       };
     });
@@ -122,8 +166,15 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
     assert.equal(result.present, true, "expected dashboard controls must exist");
     assert.equal(result.startStatus, "ready");
     assert.equal(result.ready, true);
-    assert.equal(result.itemCount, 1);
+    assert.equal(result.itemCount, 0, "explicit delete action should remove the test favorite");
     assert.equal(result.itemUrl, "https://example.com/aqx-harness");
+    assert.equal(result.itemTitle, "Browser harness favorite");
+    assert.deepEqual(result.tags, ["browser", "guest"]);
+    assert.equal(result.readState, true);
+    assert.equal(result.archivedState, true);
+    assert.equal(result.restoredState, false);
+    assert.equal(result.savedCallbacks, 4);
+    assert.deepEqual(result.errors, []);
     assert.equal(result.vaultId, "browser-harness-vault");
   } finally {
     await browser.close();

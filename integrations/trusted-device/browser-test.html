@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>AQX Trusted Device Browser Test</title>
+<script src="./aqx-trusted-device.js"></script>
+<script src="../guest-vault-bip39/aqx-guest-vault-sdk.js"></script>
+<script src="./bip39-bundle.js"></script>
+<script>
+  window.AQXBip39 = window.AQXBip39Bundle && window.AQXBip39Bundle.bip39Adapter;
+  window.__aqxReady = Boolean(window.AQXBip39 && window.AQXTrustedDevice && window.AQXGuestVault);
+</script>

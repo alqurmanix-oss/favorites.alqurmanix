@@ -1,0 +1,17 @@
+{
+  "name": "aqx-guest-vault-bip39-integration",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "build:browser": "esbuild aqx-bip39-adapter.js --bundle --format=iife --global-name=AQXBip39Bundle --outfile=../trusted-device/bip39-bundle.js",
+    "test:browser": "npm run build:browser && node ../trusted-device/browser-test.js"
+  },
+  "dependencies": {
+    "@scure/bip39": "2.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright": "1.56.1"
+  }
+}

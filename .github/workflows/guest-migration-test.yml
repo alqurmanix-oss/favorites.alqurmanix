@@ -1,0 +1,57 @@
+name: AQX Guest Migration and Trusted Device Tests
+
+on:
+  pull_request:
+    paths:
+      - "integrations/guest-migration/**"
+      - "integrations/trusted-device/**"
+      - "integrations/guest-vault-bip39/**"
+      - ".github/workflows/guest-migration-test.yml"
+  push:
+    branches:
+      - "feature/guest-vault-migration-bridge-v0-2"
+    paths:
+      - "integrations/guest-migration/**"
+      - "integrations/trusted-device/**"
+      - "integrations/guest-vault-bip39/**"
+      - ".github/workflows/guest-migration-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Syntax check
+        run: |
+          node --check integrations/guest-migration/aqx-guest-migration.js
+          node --check integrations/trusted-device/aqx-trusted-device.js
+      - name: Run mocked guest migration tests
+        working-directory: integrations/guest-migration
+        run: node test.js
+      - name: Run trusted-device fail-closed tests
+        working-directory: integrations/trusted-device
+        run: node test.js
+      - name: Syntax check Guest Vault adapters
+        run: |
+          node --check integrations/guest-vault-bip39/aqx-bip39-adapter.js
+          node --check integrations/guest-vault-bip39/aqx-guest-favorites-adapter.js
+      - name: Install pinned BIP-39 dependency
+        working-directory: integrations/guest-vault-bip39
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run official BIP-39 vector tests
+        working-directory: integrations/guest-vault-bip39
+        run: npm test
+      - name: Install Chromium for browser tests
+        working-directory: integrations/guest-vault-bip39
+        run: npx playwright install chromium
+      - name: Run real Chromium trusted-device tests
+        working-directory: integrations/guest-vault-bip39
+        run: npm run test:browser

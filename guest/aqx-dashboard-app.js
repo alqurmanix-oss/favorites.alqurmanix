@@ -6,7 +6,7 @@
 import { installAqxDashboardRuntime } from "./aqx-dashboard-runtime.js";
 import { bindAqxDashboardDom } from "./aqx-dashboard-dom-bindings.js";
 
-const $ = (root, id) => root.getElementById(id);
+const $ = id => document.getElementById(id);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[char]);

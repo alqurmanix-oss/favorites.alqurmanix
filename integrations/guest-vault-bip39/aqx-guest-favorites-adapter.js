@@ -161,15 +161,17 @@ export function createGuestFavorites(options) {
       const committed = await mutate(current => {
         const items = current.items.slice();
         const seen = new Set();
+        const existingUrls = new Set();
+        for (const existing of items) {
+          try { existingUrls.add(canonicalizeUrl(existing.canonical_url || existing.original_url || existing.url)); }
+          catch { /* preserve malformed legacy entries but do not match them */ }
+        }
         for (const entry of entries) {
           if (!entry || typeof entry !== "object" || Array.isArray(entry)) { rejected++; continue; }
           try {
             const originalUrl = canonicalizeUrl(String(entry.original_url || entry.url || entry.canonical_url || ""));
             const canonicalUrl = canonicalizeUrl(String(entry.canonical_url || originalUrl));
-            if (seen.has(canonicalUrl) || items.some(existing => {
-              try { return canonicalizeUrl(existing.canonical_url || existing.original_url || existing.url) === canonicalUrl; }
-              catch { return false; }
-            })) { duplicates++; continue; }
+            if (seen.has(canonicalUrl) || existingUrls.has(canonicalUrl)) { duplicates++; continue; }
             seen.add(canonicalUrl);
             const now = new Date().toISOString();
             items.push({

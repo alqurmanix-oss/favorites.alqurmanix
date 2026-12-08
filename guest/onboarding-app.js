@@ -89,8 +89,7 @@ import "./aqx-guest-vault-app.js";
   $("toggleKey").addEventListener("click", () => {
     const input = $("recoveryPhraseInput");
     input.style.webkitTextSecurity = input.style.webkitTextSecurity === "disc" ? "none" : "disc";
-    input.style.color = input.style.webkitTextSecurity === "disc" ? "transparent" : "inherit";
-    $("toggleKey").textContent = input.style.webkitTextSecurity === "disc" ? "إظهار / إخفاء العبارة" : "إخفاء العبارة";
+    $("toggleKey").textContent = input.style.webkitTextSecurity === "disc" ? "إظهار العبارة" : "إخفاء العبارة";
   });
   $("copyKey").addEventListener("click", async () => {
     if (!pending) return;
@@ -119,8 +118,7 @@ import "./aqx-guest-vault-app.js";
   $("notNow").addEventListener("click", () => {
     $("trustDevice").hidden = true;
     if (pending && pending.recoveryPhrase) {
-      $("created").style.display = "block";
-      $("choice").hidden = true;
+      showCreated(pending);
       setStatus("لم يتم اعتماد الجهاز. احتفظ بعبارة الاسترداد؛ لم يتم حفظها في المتصفح.");
     } else {
       $("choice").hidden = false;

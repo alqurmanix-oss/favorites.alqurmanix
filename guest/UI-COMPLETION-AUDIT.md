@@ -8,7 +8,7 @@ This is an implementation audit, not a claim that the interfaces are complete. E
 
 | Surface | Current state | Remaining work before acceptance |
 |---|---|---|
-| Main library dashboard (`guest/index.html`) | Existing UI is present, but its encoded legacy application still owns startup and data actions. New sessionless runtime and DOM bindings are tested separately and are not loaded by the page. | Replace legacy startup/data boundary without changing markup, CSS, translations, or unrelated UI behavior. Wire list, search/filter, add/edit, read, archive/restore, explicit delete, collections, batch import, empty/loading/error states, and settings. |
+| Main library dashboard (`guest/index.html`) | Switched to `aqx-dashboard-entry.js` + `aqx-dashboard-app.js`; legacy encoded session/token bundle removed. Existing visual layout and styles retained; Favorites advertising blocks/styles removed. Wired add/edit, list/search/filter, read, archive/restore, explicit permanent delete, collection CRUD, HTML import, HTML/CSV export, and remembered-device controls. | Pass the new full-app Chromium harness; verify real Supabase vault create/restore and production-host CSP/module loading; complete accessibility and all settings states. |
 | Vault onboarding (`guest/onboarding.html`) | Create/restore and remembered-device prompt are implemented. | Add browser-level coverage for create, 24-word validation, restore failure, copy/download, remember-device success/failure, return URL validation, and secret clearing. Review QR behavior so recovery data is not accidentally exposed or retained. |
 | Save page (`guest/save.html`) | Uses the sessionless app and remembered vault to save a URL. | Cover invalid URL, duplicate, no remembered vault, expired/revoked local key, popup-close behavior, and error/retry states in browser tests. |
 | Recent page (`guest/recent.html`) | Uses the sessionless app and lists the five latest saved records. | Add tests for empty/error states, invalid image metadata, link safety, and no remembered vault. |
@@ -36,4 +36,4 @@ This is an implementation audit, not a claim that the interfaces are complete. E
 
 ## Current release status
 
-The runtime, vault controller, adapter, and isolated DOM bindings are testable components. The embed data layer has now been migrated, but the production dashboard is not migrated: its protected legacy bundle still creates guest sessions and uses legacy tokens. Keep the pull request unmerged and do not deploy until the gates above pass.
+The main dashboard now loads the sessionless application instead of the legacy guest-session bundle. Core dashboard operations are wired through the Guest Vault runtime; browser CI is being expanded to validate the complete application. This is not yet proof of live Supabase production readiness. Keep the pull request unmerged and do not deploy until browser CI, real-host integration, onboarding/save/recent/embed coverage, and the release gates pass.

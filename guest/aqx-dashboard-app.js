@@ -16,6 +16,14 @@ const safeUrl = value => {
     return ["http:", "https:"].includes(url.protocol) ? url.href : "";
   } catch { return ""; }
 };
+function newId() {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map(value => value.toString(16).padStart(2, "0")).join("");
+  return hex.slice(0,8) + "-" + hex.slice(8,12) + "-" + hex.slice(12,16) + "-" + hex.slice(16,20) + "-" + hex.slice(20);
+}
+
 const dateLabel = value => {
   const date = new Date(value || Date.now());
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(document.documentElement.lang || "ar");
@@ -247,7 +255,7 @@ export function mountAqxDashboard(options = {}) {
     if (name === "new-collection") {
       const nameValue = window.prompt("اسم المجموعة الجديدة:");
       if (!nameValue?.trim()) return;
-      const groups = snapshot.collections.concat({ id: crypto.randomUUID(), name: nameValue.trim().slice(0, 60), icon: "▦", created: new Date().toISOString().slice(0, 10) });
+      const groups = snapshot.collections.concat({ id: newId(), name: nameValue.trim().slice(0, 60), icon: "▦", created: new Date().toISOString().slice(0, 10) });
       await runtime.updateCollections(groups); return;
     }
     if (name === "edit-collection") {

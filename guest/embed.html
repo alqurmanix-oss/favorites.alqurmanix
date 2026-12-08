@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>AQX Favorites Embed</title>
+<meta name="referrer" content="strict-origin-when-cross-origin"><title>AQX Favorites Embed</title>
 <style>
 :root{font-family:Tahoma,Arial,sans-serif;color:#29233c}*{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden}
@@ -151,9 +151,9 @@ async function loadRecent(){
     const slot=document.createElement('div');slot.className='aqx-ad-slot';
     slot.setAttribute('aria-label','مساحة إعلانية');
     const adFrame=document.createElement('iframe');
-    adFrame.src='https://favorites.alqurmanix.com/guest/recent-ad.html?v=1';
+    adFrame.src='https://favorites.alqurmanix.com/guest/recent-ad.html?v=2';
     adFrame.title='إعلان';adFrame.width='300';adFrame.height='250';
-    adFrame.loading='eager';adFrame.referrerPolicy='no-referrer';
+    adFrame.loading='eager';adFrame.referrerPolicy='strict-origin-when-cross-origin';
     adFrame.style.cssText='display:block;width:300px;height:250px;max-width:100%;border:0;overflow:hidden';
     slot.appendChild(adFrame);box.appendChild(slot);
    }

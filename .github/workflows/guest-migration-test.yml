@@ -80,6 +80,7 @@ jobs:
             node --input-type=module --check < "$file"
           done
           node --input-type=module --check < guest/aqx-dashboard-app.js
+          node --input-type=module --check < guest/aqx-dashboard-entry.js
           node --input-type=module --check < guest/aqx-dashboard-dom-bindings.js
       - name: Test dashboard DOM bindings
         run: node --test guest/aqx-dashboard-dom-bindings.test.mjs

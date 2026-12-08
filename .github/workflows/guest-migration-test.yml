@@ -68,10 +68,10 @@ jobs:
 
       - name: Syntax check sessionless guest web modules
         run: |
-          for file in guest/aqx-guest-vault-app.js guest/aqx-dashboard-vault-adapter.js guest/aqx-dashboard-vault-controller.js guest/onboarding-app.js guest/save-app.js guest/recent-app.js; do
+          for file in guest/aqx-guest-vault-app.js guest/aqx-dashboard-vault-adapter.js guest/aqx-dashboard-vault-controller.js guest/aqx-dashboard-runtime.js guest/onboarding-app.js guest/save-app.js guest/recent-app.js; do
             node --input-type=module --check < "$file"
           done
       - name: Test guest web sessionless contract
         run: node guest/guest-vault-static.test.cjs
-      - name: Test dashboard to Guest Vault adapter and controller
-        run: node --test guest/aqx-dashboard-vault-adapter.test.mjs guest/aqx-dashboard-vault-controller.test.mjs
+      - name: Test dashboard to Guest Vault adapter, controller, and runtime
+        run: node --test guest/aqx-dashboard-vault-adapter.test.mjs guest/aqx-dashboard-vault-controller.test.mjs guest/aqx-dashboard-runtime.test.mjs

@@ -1,9 +1,9 @@
 (()=>{'use strict';
 const ORIGIN='https://favorites.alqurmanix.com';
-const EMBED_URL=ORIGIN+'/guest/embed.html?mode=recent&v=18';
+const EMBED_URL=ORIGIN+'/guest/embed.html?mode=recent&v=19';
 const loader=document.currentScript;
-if(window.__AQX_FAVORITES_FLOATING_V1__)return;
-window.__AQX_FAVORITES_FLOATING_V1__=true;
+if(window.__AQX_FAVORITES_FLOATING_V2__)return;
+window.__AQX_FAVORITES_FLOATING_V2__=true;
 function redirect(){if(window.__AQX_FAVORITES_REDIRECTING__)return;window.__AQX_FAVORITES_REDIRECTING__=true;window.location.replace('https://alqurmanix.com/');}
 function mount(){
  if(!document.documentElement)return;

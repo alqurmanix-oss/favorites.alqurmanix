@@ -63,6 +63,12 @@ const server = http.createServer((req, res) => {
       });
       if (!restored.restored || restoredPhrase !== phrase) throw new Error("RESTORE_ROUND_TRIP_FAILED");
 
+      const sessionResult = await helper.withTrustedDevice({
+        vaultId, bip39,
+        run: async session => ({ sameVault: session.vaultId === vaultId, phraseMatches: session.recoveryPhrase === phrase })
+      });
+      if (!sessionResult.sameVault || !sessionResult.phraseMatches) throw new Error("TRUSTED_DEVICE_SESSION_CALLBACK_FAILED");
+
       const listed = await helper.listTrustedDevices();
       if (listed.length !== 1 || listed[0].label !== "Browser test") throw new Error("DEVICE_LIST_FAILED");
       if (JSON.stringify(listed).includes(phrase)) throw new Error("PHRASE_LEAKED_TO_LIST");
@@ -130,7 +136,7 @@ const server = http.createServer((req, res) => {
       }
       return { saved: true, nonExtractableCryptoKey: true, restoreRoundTrip: true, listMetadataOnly: true, revoke: true, guestVaultSdkCryptoRoundTrip: sdkRoundTrip };
     });
-    console.log("PASS: real Chromium IndexedDB CryptoKey persistence, trusted restore, metadata listing, and local revoke");
+    console.log("PASS: Chromium IndexedDB CryptoKey persistence, trusted restore/session callback, metadata listing, local revoke, and Guest Vault SDK crypto round-trip");
     console.log(JSON.stringify(result));
   } finally {
     if (browser) await browser.close();

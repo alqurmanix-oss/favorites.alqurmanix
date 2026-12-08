@@ -173,7 +173,7 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
     assert.equal(result.readState, true);
     assert.equal(result.archivedState, true);
     assert.equal(result.restoredState, false);
-    assert.equal(result.savedCallbacks, 4);
+    assert.equal(result.savedCallbacks, 5);
     assert.deepEqual(result.errors, []);
     assert.equal(result.vaultId, "browser-harness-vault");
   } finally {

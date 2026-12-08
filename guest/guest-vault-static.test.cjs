@@ -13,12 +13,15 @@ const savePage = read("save.html");
 const saveApp = read("save-app.js");
 const recentPage = read("recent.html");
 const recentApp = read("recent-app.js");
+const embedPage = read("embed.html");
+const embedApp = read("embed-app.js");
 
 for (const [name, source] of [
   ["onboarding.html", onboarding], ["onboarding-app.js", onboardingApp],
   ["aqx-guest-vault-app.js", vaultBridge], ["aqx-dashboard-vault-controller.js", dashboardController],
   ["aqx-dashboard-runtime.js", dashboardRuntime], ["save.html", savePage],
-  ["save-app.js", saveApp], ["recent.html", recentPage], ["recent-app.js", recentApp]
+  ["save-app.js", saveApp], ["recent.html", recentPage], ["recent-app.js", recentApp],
+  ["embed.html", embedPage], ["embed-app.js", embedApp]
 ]) {
   assert.doesNotMatch(source, /aqx-favorites-guest|x-aqx-guest-token|\/guest\/session|SESSION_ONLY_KEY|sessionStorage|guest_token|device_token/i,
     name + " must not reintroduce guest sessions or legacy bearer tokens");
@@ -49,6 +52,13 @@ assert.match(saveApp, /favorites\.add\(/);
 assert.match(saveApp, /setStatus\("جارٍ حفظ الصفحة في خزنتك المشفّرة…"/);
 assert.doesNotMatch(saveApp, /finish\(true, "جارٍ حفظ الصفحة/);
 assert.match(recentApp, /favorites\.list\(/);
-assert.doesNotMatch(savePage + recentPage, /aqx-favorites-guest|x-aqx-guest-token/);
+assert.doesNotMatch(savePage + recentPage + embedPage + embedApp, /aqx-favorites-guest|x-aqx-guest-token|\/guest\/session|sessionStorage|guest_token/i);
+assert.match(embedPage, /aqx-guest-vault-sdk\.js/);
+assert.match(embedPage, /aqx-trusted-device\.js/);
+assert.match(embedPage, /type="module" src="embed-app\.js"/);
+assert.match(embedApp, /AQXGuestVaultApp\.currentVaultId\(\)/);
+assert.match(embedApp, /favorites\.list\(\)/);
+assert.match(embedApp, /aqx-favorites-parent-open/);
+assert.match(embedApp, /aqx-favorites-tamper/);
 
 console.log("PASS: guest web pages and dashboard runtime use vault UUID + 24-word recovery, trusted-device key storage, and no guest sessions/tokens");

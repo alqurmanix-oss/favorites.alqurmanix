@@ -28,6 +28,7 @@ export function mountAqxDashboard(options = {}) {
       const target = "/guest/onboarding.html?return=" + encodeURIComponent(location.pathname + location.search + location.hash);
       location.replace(target);
     },
+    onSnapshot: next => updateSnapshot(next),
     onStatus: status => setConnection(status)
   });
   const content = $("contentArea") || root.querySelector("#contentArea");
@@ -109,9 +110,6 @@ export function mountAqxDashboard(options = {}) {
     set("readingStat", active.filter(item => !item.read).length);
     set("todayStat", active.filter(item => String(item.date || item.saved_at || "").slice(0, 10) === today).length);
     set("navCount", active.length);
-    set("collectionCount", snapshot.collections.length);
-    set("collectionCount", snapshot.collections.length);
-    set("collectionCount", snapshot.collections.length);
     set("collectionCount", snapshot.collections.length);
   }
 
@@ -301,6 +299,7 @@ export function mountAqxDashboard(options = {}) {
     event.preventDefault();
     if (busy) return;
     busy = true;
+    event.stopImmediatePropagation();
     runtime.update(editingId, {
       title: $("itemTitle").value.trim(), url: $("itemUrl").value.trim(),
       description: $("itemDesc").value.trim(), collection: $("itemCollection").value,

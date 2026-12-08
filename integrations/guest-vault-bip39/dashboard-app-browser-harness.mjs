@@ -55,6 +55,7 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
       };
 
       const app = window.AQXDashboardAppModule.mountAqxDashboard();
+      window.confirm = () => true;
       await new Promise(resolve => setTimeout(resolve, 0));
       document.getElementById("addTop").click();
       document.getElementById("itemTitle").value = "AQX dashboard test";
@@ -87,6 +88,12 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
       document.querySelector('[data-action="archive"][data-id="' + first.id + '"]').click();
       await new Promise(resolve => setTimeout(resolve, 0));
       const restored = app.snapshot.items[0]?.archived === false;
+      await app.runtime.archive(first.id, true);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      document.querySelector('[data-view="archived"]').click();
+      document.querySelector('[data-action="permanent-delete"][data-id="' + first.id + '"]').click();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const permanentDelete = app.snapshot.items.length === 0;
 
       document.querySelector('[data-view="settings"]').click();
       const settingsRendered = document.getElementById("contentArea").textContent.includes("استيراد وتصدير");
@@ -94,6 +101,7 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
       const collectionNav = document.querySelector('[data-view="collections"]');
       collectionNav.click();
       return {
+        permanentDelete,
         ready: app.runtime.ready, addRendered, edited, searchEmpty, archived,
         archivedView, restored, settingsRendered, itemCount: app.snapshot.items.length,
         collectionNavPresent: Boolean(collectionNav)
@@ -108,6 +116,7 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
     assert.equal(result.restored, true);
     assert.equal(result.settingsRendered, true);
     assert.equal(result.itemCount, 1);
+    assert.equal(result.permanentDelete, true);
     assert.equal(result.collectionNavPresent, true);
   } finally {
     await browser.close();

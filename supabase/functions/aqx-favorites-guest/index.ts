@@ -44,6 +44,16 @@ async function guest(req:Request) {
     }).eq("guest_id",s.guest_id);
     return s.guest_id as string;
   }
+  // Recovery key supports restoring the same guest library on a new device.
+  const {data:recovery,error:re}=await db.from("aqx_guest_favorites_sessions")
+    .select("guest_id,status,expires_at").eq("recovery_key_hash",hash)
+    .eq("status","active").is("revoked_at",null).gt("expires_at",now).maybeSingle();
+  if(re) throw new Error("GUEST_DATABASE_ERROR");
+  if(recovery) {
+    await db.from("aqx_guest_favorites_sessions").update({last_activity_at:now})
+      .eq("guest_id",recovery.guest_id);
+    return recovery.guest_id as string;
+  }
   const {data:d,error:de}=await db.from("aqx_guest_favorites_devices").select("id,guest_id")
     .eq("device_token_hash",hash).is("revoked_at",null).maybeSingle();
   if(de||!d) throw new Error("GUEST_SESSION_INVALID");
@@ -78,7 +88,7 @@ Deno.serve(async(req:Request)=>{
         .is("deleted_at",null).order("created_at",{ascending:false}).range(offset,offset+limit-1);
       const {data,error}=await q;
       if(error) throw new Error("FAVORITES_READ_FAILED");
-      return out({items:data||[],count:(data||[]).length});
+      return out({guest_id,items:data||[],count:(data||[]).length});
     }
     if(req.method==="POST" && path.endsWith("/items")) {
       const b=await body(req);if(!b) return out({error:"invalid_json"},400);

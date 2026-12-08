@@ -1,0 +1,82 @@
+# Legacy Guest Favorites → Encrypted Guest Vault migration plan
+
+Status: design only; no production data has been read, changed, or deleted.
+
+## Non-negotiable guest model
+
+- A guest has no login, guest session, session token, or server-issued device token.
+- A guest vault is accessed with its vault UUID and 24-word recovery phrase.
+- Remember-this-device is an optional local encrypted-key convenience only. It is not a session or authentication identity.
+- Do not recreate `/guest/session`, `SESSION_ONLY_KEY`, `x-aqx-guest-token`, or old `device_token` behavior in the new guest flow.
+
+## Known legacy state
+
+The current legacy pages and browser extension still refer to the retired `aqx-favorites-guest` endpoint, old `/items` routes, and `x-aqx-guest-token`. The endpoint has previously returned `410 SERVICE_RETIRED`. The old onboarding UI also stores legacy token/recovery-key/device flags in browser storage.
+
+These legacy values are not compatible with the encrypted Guest Vault API:
+- A legacy token is not a new vault UUID.
+- A legacy token or old 8–32 character recovery key is not a 24-word BIP-39 phrase.
+- A new Guest Vault requires a vault UUID plus its 24-word phrase for cross-device recovery.
+
+No assumption is made that legacy server-side records are currently retrievable. Their existence, schema, token-hash format, and recoverability must be established before offering migration.
+
+## Safe migration routes (in order)
+
+### Route A — supported legacy export
+If a verified, authorized legacy read/export route exists, retrieve the legacy items without changing the source. Validate the response and preserve the raw export as a user-controlled downloadable backup before conversion.
+
+### Route B — controlled server-side bridge
+If records remain in the database but the old public endpoint is retired, build a narrowly scoped migration bridge only after inspecting the actual schema and token verification logic. The bridge must:
+- accept the legacy credential over HTTPS only, without creating a guest session;
+- validate it using the existing server-side verifier/hash mechanism (never compare or store plaintext credentials in logs);
+- read only the one legacy library authorized by that credential;
+- return a bounded, paginated export or stream to the requesting browser;
+- be rate-limited and audited without recording credentials or favorite contents;
+- have no delete, overwrite, or arbitrary-owner lookup capability;
+- be tested against a disposable copy before any production access;
+- be disabled after the migration window.
+
+The browser then creates a new encrypted Guest Vault locally through the existing SDK, imports the validated items into its encrypted payload, and displays the new vault UUID + recovery phrase. The legacy library remains untouched.
+
+### Route C — user-provided export
+If neither supported export nor a safe bridge is available, provide an import path for a file the user already exported from a supported browser/service. Do not claim the old AQX cloud library can be recovered through this route.
+
+## Conversion rules
+
+- Preserve original URL, canonical URL, title, saved date, notes, tags, collection/group, and available source metadata.
+- Normalize URLs only for duplicate detection; do not discard the original URL.
+- Detect duplicates inside the source and report them.
+- Reject unsafe schemes and malformed records without aborting the whole import.
+- Import in bounded batches with progress and retry support.
+- Keep a pre-migration export until the user confirms the new library is correct.
+- Never delete the old source automatically. Any later deletion must be a separate explicit owner action.
+
+## New Guest Vault target
+
+The imported payload must use the current schema accepted by `createGuestFavorites`:
+`{ format: "aqx-guest-favorites", schema_version: 1, items: [], collections: [], metadata: {} }`.
+
+The existing Guest Vault SDK and crypto format must be used as-is. Do not change the KDF, encryption version, or phrase derivation as part of this migration.
+
+## UX constraints
+
+- Preserve the current page layout, CSS, colors, spacing, typography, and button placement.
+- Replace legacy data-flow JavaScript only after a tested recovery/export path exists.
+- Do not keep an old key/token in localStorage or sessionStorage as a substitute for a new vault credential.
+- Do not put a recovery phrase or legacy token in a URL, QR URL, analytics, logs, or referrer. QR/recovery export must use a safe offline representation, not a query parameter or fragment.
+- The guest flow must work without any session lifecycle or account sign-in.
+- If old data cannot be recovered safely, explain that honestly and offer supported file import; never silently start a new empty library over an existing one.
+
+## Release gates
+
+1. Read-only inspect the legacy Edge Function source/configuration and database schema; do not expose service-role credentials.
+2. Determine whether legacy data rows still exist and whether the old token verifier can safely authorize export.
+3. Write tests for valid, invalid, revoked, rate-limited, and cross-owner legacy credentials.
+4. Test a full migration with a disposable dataset, including pagination, duplicate handling, interrupted retries, and export preservation.
+5. Verify new vault create/restore/update with the official BIP-39 adapter and the existing SDK.
+6. Add visual regression checks proving the existing guest pages are visually unchanged.
+7. Obtain explicit approval before any live production read bridge, database mutation, deployment, merge, or deletion.
+
+## Current status
+
+This plan does not claim that legacy server data has been recovered. Existing legacy pages and extension flows remain unmodified except for correcting the extension's status wording from “no session” to “no linked library”. The migration bridge and page integration are not yet implemented.

@@ -55,6 +55,7 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
       };
 
       const app = window.AQXDashboardAppModule.mountAqxDashboard();
+      for (let attempt = 0; attempt < 40 && !app.runtime.ready; attempt++) await new Promise(resolve => setTimeout(resolve, 5));
       window.confirm = () => true;
       await new Promise(resolve => setTimeout(resolve, 0));
       document.getElementById("addTop").click();

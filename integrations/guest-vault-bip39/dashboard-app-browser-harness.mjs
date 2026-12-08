@@ -66,6 +66,7 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
       document.getElementById("itemForm").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
       await new Promise(resolve => setTimeout(resolve, 0));
       const first = app.snapshot.items[0];
+      if (!first) throw new Error("ADD_FAILED runtimeReady=" + app.runtime.ready + " modal=" + document.getElementById("modalBackdrop").className + " toast=" + document.getElementById("toast")?.textContent + " items=" + JSON.stringify(app.snapshot.items));
       const addRendered = document.getElementById("contentArea").textContent.includes("AQX dashboard test");
 
       document.querySelector('[data-action="edit"][data-id="' + first.id + '"]').click();

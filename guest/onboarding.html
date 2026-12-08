@@ -46,7 +46,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:13px 17px
       <label for="vaultIdInput">معرّف الخزنة</label>
       <input id="vaultIdInput" type="text" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
       <label for="recoveryPhraseInput" style="margin-top:12px">عبارة الاسترداد — 24 كلمة</label>
-      <textarea id="recoveryPhraseInput" autocomplete="off" spellcheck="false" placeholder="أدخل كلمات الاسترداد الأربع والعشرين بالترتيب"></textarea>
+      <textarea id="recoveryPhraseInput" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc" placeholder="أدخل كلمات الاسترداد الأربع والعشرين بالترتيب"></textarea>
       <div class="row">
         <button class="secondary" id="toggleKey" type="button">إظهار / إخفاء العبارة</button>
         <button class="primary" id="openLibrary" type="button">فتح مكتبتي</button>
@@ -63,13 +63,13 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:13px 17px
 
   <section id="trustDevice" hidden>
     <h1>جهاز جديد على مكتبتك</h1>
-    <p class="sub">تم التحقق من مفتاح المكتبة. هل تريد اعتماد هذا المتصفح للوصول إليها بسهولة في المرات القادمة؟</p>
-    <div class="panel"><p class="muted">الجهاز الحالي: <strong id="deviceLabel"></strong></p><button class="primary" id="trustNow" type="button">اعتماد هذا الجهاز</button><div style="height:9px"></div><button class="secondary" id="notNow" type="button">ليس الآن — دخول مؤقت</button></div>
+    <p class="sub">تم التحقق من عبارة الاسترداد. هل تريد اعتماد هذا المتصفح للوصول إليها بسهولة في المرات القادمة؟</p>
+    <div class="panel"><p class="muted">الجهاز الحالي: <strong id="deviceLabel"></strong></p><button class="primary" id="trustNow" type="button">اعتماد هذا الجهاز</button><div style="height:9px"></div><button class="secondary" id="notNow" type="button">ليس الآن — سأعود بعبارة الاسترداد</button></div>
     <p class="muted">يمكنك إلغاء اعتماد الأجهزة لاحقًا من إعدادات مكتبتك.</p>
   </section>
   <section id="created">
-    <div class="success">✓ تم إنشاء مفتاح مكتبتك وتفعيلها بنجاح. احتفظ بالمفتاح قبل المتابعة.</div>
-    <h1 style="margin-top:17px">مفتاح مكتبتك</h1>
+    <div class="success">✓ تم تجهيز بيانات خزنتك. احتفظ بعبارة الاسترداد قبل المتابعة.</div>
+    <h1 style="margin-top:17px">بيانات خزنتك</h1>
     <p class="sub">معرّف الخزنة وعبارة الاسترداد هما وسيلتا الوصول. احتفظ بالعبارة في مكان آمن ولا تشاركها.</p>
     <div id="libraryRef" class="muted" style="direction:ltr;word-break:break-all;margin:10px 0"></div>
     <div id="keyValue" style="direction:ltr;word-break:break-word;font-size:15px;line-height:2"></div>
@@ -88,7 +88,6 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:13px 17px
 </main>
 <script src="../integrations/guest-vault-bip39/aqx-guest-vault-sdk.js"></script>
 <script src="../integrations/trusted-device/aqx-trusted-device.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module" src="onboarding-app.js"></script>
 </body>
 </html>

@@ -23,8 +23,8 @@ import "./aqx-guest-vault-app.js";
     $("keyValue").textContent = credentials.recoveryPhrase;
     $("libraryRef").textContent = "معرّف الخزنة: " + credentials.vaultId;
     $("qr").replaceChildren();
-    const qrText = "AQXVAULT-RECOVERY\\nVault ID: " + credentials.vaultId +
-      "\\nRecovery phrase: " + credentials.recoveryPhrase;
+    const qrText = "AQXVAULT-RECOVERY\nVault ID: " + credentials.vaultId +
+      "\nRecovery phrase: " + credentials.recoveryPhrase;
     if (typeof QRCode === "function") {
       new QRCode($("qr"), { text: qrText, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
     } else {

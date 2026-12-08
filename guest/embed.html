@@ -157,7 +157,7 @@ async function loadRecent(){
     slot.appendChild(placement);box.appendChild(slot);
     if(!document.querySelector('script[data-aqx-recent-ad]')){
      const adScript=document.createElement('script');adScript.src='https://data527.click/js/responsive.js';
-     adScript.async=true;adScript.dataset.aqxRecentAd='1';slot.appendChild(adScript);
+     adScript.async=true;adScript.dataset.aqxRecentAd='1';placement.appendChild(adScript);
     }
    }
   });

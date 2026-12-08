@@ -1,6 +1,6 @@
 # AQX Favorites dashboard migration plan
 
-Status: adapter foundation implemented; the existing dashboard is not yet switched over.
+Status: adapter and sessionless controller foundations implemented; the existing dashboard is not yet switched over.
 
 ## Preserve the existing interface
 
@@ -28,11 +28,11 @@ The encrypted Guest Vault payload stores canonical item fields such as:
 - item: `id, original_url, canonical_url, title, note, collection_id, tags, saved_at, updated_at, read, archived`
 - collection: `id, name, icon, created`
 
-The new `guest/aqx-dashboard-vault-adapter.js` translates between these two shapes without changing the UI. It supports load, add, partial update, archive, remove, batch import, and collection updates. Adapter tests verify that partial updates preserve notes/tags/collections.
+The new `guest/aqx-dashboard-vault-adapter.js` translates between these two shapes without changing the UI. It supports load, add, partial update, archive, remove, batch import, and collection updates. Adapter tests verify that partial updates preserve notes/tags/collections and imported source metadata.\n\nThe new `guest/aqx-dashboard-vault-controller.js` provides a sessionless startup and operation boundary for the dashboard. It opens only an explicitly remembered local vault, requests recovery when no remembered vault is available, publishes dashboard snapshots after mutations, and never imports the legacy local cache automatically. It is currently isolated and tested; it is not yet loaded by `guest/index.html`.
 
 ## Next implementation steps
 
-1. Connect dashboard startup to `AQXGuestVaultApp.withRememberedVault()`; if no remembered device exists, route to onboarding.
+1. Integrate the tested sessionless controller into the protected dashboard application bundle, replacing its old startup path; if no remembered device exists, route to onboarding.
 2. Replace the dashboard's cloud load/save calls with the dashboard adapter, preserving local read-state and UI preferences.
 3. Map archive/restore to encrypted item updates; keep explicit delete separate.
 4. Replace device-management UI actions with local IndexedDB trusted-device listing/revocation. Do not call legacy device endpoints.

@@ -56,6 +56,10 @@ export function bindAqxDashboardDom(options = {}) {
       } else if (action === "archive") {
         await runtime.archive(id, !item.archived);
       } else if (action === "delete") {
+        // Preserve the existing dashboard behavior: this action archives the item.
+        if (!confirmDelete(item)) return;
+        await runtime.archive(id, true);
+      } else if (action === "permanent-delete") {
         if (!confirmDelete(item)) return;
         await runtime.remove(id);
       } else {

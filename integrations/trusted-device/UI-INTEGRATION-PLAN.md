@@ -21,7 +21,7 @@ Use the existing `AQXGuestVault` SDK with a vetted BIP-39 adapter:
 2. Require an explicit confirmation that the user saved the recovery bundle.
 3. Offer “remember this device”; only then call `saveTrustedDevice`.
 4. On a later visit, call `listTrustedDevices` and offer the remembered vault.
-5. `restoreTrustedDevice` uses the existing SDK instance and returns the decrypted payload.
+5. Use `withTrustedDevice` to reconstruct the phrase in memory and run the favorites adapter inside its callback; use `restoreTrustedDevice` only for one-time restore checks. Never persist or log the callback phrase.
 6. “Forget this device” calls `revokeTrustedDevice`; this is local revocation only.
 7. On a different browser/device, require the full recovery bundle, then optionally trust that device.
 

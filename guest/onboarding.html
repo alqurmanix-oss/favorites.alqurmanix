@@ -15,9 +15,8 @@ main{width:min(560px,100%);background:#fff;border:1px solid #ebe6f5;border-radiu
 h1{text-align:center;font-size:23px;margin:0 0 9px} .sub{text-align:center;color:#777187;font-size:13px;line-height:1.9;margin:0 0 23px}
 .panel{border:1px solid #eee9f6;background:#fcfbff;border-radius:17px;padding:17px;margin:13px 0}
 label{display:block;font-size:12px;font-weight:800;margin-bottom:8px}
-input,textarea{width:100%;border:1px solid #e5dfef;border-radius:12px;padding:14px;font:14px Tahoma,Arial,sans-serif;outline:none;direction:ltr;text-align:center;letter-spacing:.2px}
-input:focus,textarea:focus{border-color:#9b85e4;box-shadow:0 0 0 3px #6d4bd115}
-textarea{min-height:112px;resize:vertical;line-height:1.9}
+input{width:100%;border:1px solid #e5dfef;border-radius:12px;padding:14px;font:14px Tahoma,Arial,sans-serif;outline:none;direction:ltr;text-align:center;letter-spacing:1px}
+input:focus{border-color:#9b85e4;box-shadow:0 0 0 3px #6d4bd115}
 button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:13px 17px;font-weight:800}
 .primary{background:linear-gradient(135deg,#6d4bd1,#9278e5);color:#fff;width:100%;box-shadow:0 8px 20px #6d4bd126}
 .secondary{background:#fff;color:#6045bd;border:1px solid #e5def5;width:100%}
@@ -41,20 +40,18 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:13px 17px
   <div class="brand"><span class="logo">♡</span><span>AQX Favorites</span></div>
   <section id="choice">
     <h1>مكتبتك الشخصية معك في كل مكان</h1>
-    <p class="sub">افتح مكتبتك باستخدام معرّف الخزنة وعبارة الاسترداد المكوّنة من 24 كلمة، أو أنشئ مكتبة جديدة. لا تحتاج إلى حساب أو جلسة ضيف.</p>
+    <p class="sub">افتح مكتبتك الحالية بمفتاحها، أو أنشئ مكتبة جديدة. لا تحتاج إلى بريد إلكتروني أو كلمة مرور.</p>
     <div class="panel">
-      <label for="vaultIdInput">معرّف الخزنة</label>
-      <input id="vaultIdInput" type="text" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
-      <label for="recoveryPhraseInput" style="margin-top:12px">عبارة الاسترداد — 24 كلمة</label>
-      <textarea id="recoveryPhraseInput" autocomplete="off" spellcheck="false" placeholder="أدخل كلمات الاسترداد الأربع والعشرين بالترتيب"></textarea>
+      <label for="recoveryKey">لديّ مكتبة بالفعل — أدخل مفتاحها</label>
+      <input id="recoveryKey" type="password" autocomplete="off" spellcheck="false" maxlength="32" placeholder="مفتاح المكتبة (8 إلى 32 حرفًا)">
       <div class="row">
-        <button class="secondary" id="toggleKey" type="button">إظهار / إخفاء العبارة</button>
+        <button class="secondary" id="toggleKey" type="button">إظهار المفتاح</button>
         <button class="primary" id="openLibrary" type="button">فتح مكتبتي</button>
       </div>
     </div>
     <div class="panel">
       <strong style="display:block;text-align:center;margin-bottom:8px">ليس لديك مفتاح؟</strong>
-      <p class="muted">أنشئ خزنة مشفّرة جديدة. ستظهر لك عبارة استرداد سرية من 24 كلمة؛ احتفظ بها جيدًا.</p>
+      <p class="muted">أنشئ مكتبة جديدة خلال لحظات، وسيُنشأ مفتاحك الخاص تلقائيًا.</p>
       <button class="primary" id="newLibrary" type="button">إنشاء مكتبة جديدة</button>
     </div>
     <div class="warning">⚠️ مفتاح المكتبة هو وسيلة الوصول إليها. إذا فقدته وفقدت جميع وسائل الوصول، فلن تتمكن AQX من استعادة محفوظاتك؛ يمكنك حينها إنشاء مكتبة جديدة.</div>
@@ -70,27 +67,23 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:13px 17px
   <section id="created">
     <div class="success">✓ تم إنشاء مفتاح مكتبتك وتفعيلها بنجاح. احتفظ بالمفتاح قبل المتابعة.</div>
     <h1 style="margin-top:17px">مفتاح مكتبتك</h1>
-    <p class="sub">معرّف الخزنة وعبارة الاسترداد هما وسيلتا الوصول. احتفظ بالعبارة في مكان آمن ولا تشاركها.</p>
-    <div id="libraryRef" class="muted" style="direction:ltr;word-break:break-all;margin:10px 0"></div>
-    <div id="keyValue" style="direction:ltr;word-break:break-word;font-size:15px;line-height:2"></div>
+    <p class="sub">هذا المفتاح سري. احتفظ به في مكان آمن ولا تشاركه مع أي شخص.</p>
+    <div id="keyValue"></div>
     <div class="row">
       <button class="primary" id="copyKey" type="button">نسخ المفتاح وتنزيله</button>
       <button class="secondary" id="downloadKey" type="button">تنزيل نسخة</button>
     </div>
     <h2 style="font-size:15px;margin:22px 0 7px">رمز QR لفتح المكتبة</h2>
     <div id="qr"></div>
-    <p class="muted">يمكنك مسح الرمز بجهاز آخر لاستعادة الخزنة. تعامل معه كبيانات سرية.</p>
+    <p class="muted">امسح الرمز بكاميرا جهاز آخر؛ ستفتح صفحة AQX Favorites وسيتم تعبئة المفتاح تلقائيًا.</p>
+    <div id="libraryRef" class="muted"></div>
     <div class="warning">لا تفقد المفتاح. لا تستطيع AQX استعادته إذا فقدته ولم تعد تملك جهازًا موثوقًا.</div>
-    <button class="primary" id="continue" type="button">اعتماد هذا الجهاز والمتابعة</button>
+    <button class="primary" id="continue" type="button">متابعة إلى مكتبتي</button>
   </section>
   <div id="status" role="status" aria-live="polite"></div>
   <div class="account-note">حساب AQX اختياري، لكنه وسيلة إضافية لحماية مكتبتك وربطها بهويتك.</div>
 </main>
-<script src="../integrations/guest-vault-bip39/aqx-guest-vault-sdk.js"></script>
-<script src="../integrations/trusted-device/aqx-trusted-device.js"></script>
-<script type="module" src="onboarding-app.js"></script>
-<!-- legacy inline guest-session implementation removed -->
-<!--
+<script>
 (()=>{'use strict';
 const API='https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-guest',API_KEY='sb_publishable_n9SyjhXYWVPiyl8MDG67Rg_yDN3mcxN';
 const TOKEN_KEY='aqx_favorites_guest_token_v1';
@@ -208,7 +201,6 @@ if(saved)$('recoveryKey').value=saved;
 if(fromQr){$('recoveryKey').value=String(fromQr).replace(/^AQXKEY:/i,'');history.replaceState(null,'',location.pathname+(params.get('return')?'?return='+encodeURIComponent(returnTo):''))}
 (async()=>{if(fromQr){await openExisting();return}const token=localStorage.getItem(TOKEN_KEY)||'';if(token){const upgraded=await upgradeExisting();if(upgraded)return}})();
 })();
--->
-
+</script>
 </body>
 </html>

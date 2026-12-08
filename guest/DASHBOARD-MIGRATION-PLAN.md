@@ -1,6 +1,6 @@
 # AQX Favorites dashboard migration plan
 
-Status: dashboard adapter, sessionless controller, and runtime boundary implemented and covered by automated tests. A Chromium harness now loads the unchanged dashboard DOM with the runtime and exercises a DOM control through a test seam. The existing dashboard application is not yet switched over. The DOM binding module is isolated and tested separately; it is intentionally not loaded by `guest/index.html` while the protected legacy bundle still creates guest sessions.
+Status: dashboard adapter, sessionless controller, and runtime boundary implemented and covered by automated tests. A Chromium harness now loads the unchanged dashboard DOM with the runtime and exercises a DOM control through a test seam. The existing dashboard application is not yet switched over. The DOM binding module is isolated and now has regression tests for read, archive/restore, soft-delete, and explicit permanent-delete semantics; it is intentionally not loaded by `guest/index.html` while the protected legacy bundle still creates guest sessions. The embed widget data layer has been migrated separately.
 
 ## Preserve the existing interface
 
@@ -37,8 +37,8 @@ The encrypted Guest Vault payload stores canonical item fields such as:
 ## Next implementation steps
 
 1. Complete and pass the new runtime unit/static tests.
-2. Add a browser integration harness that loads the unchanged dashboard DOM with the runtime and verifies a dashboard control can call the runtime through a DOM event. The harness strips the protected legacy script before loading the page, so it cannot create a legacy guest session. (Implemented; CI validation pending.)
-3. Build and test isolated DOM bindings for the existing add form and favorite actions (read, archive/restore, explicit delete). The bindings are implemented in `guest/aqx-dashboard-dom-bindings.js`; they are not loaded in production yet. Next, replace the protected bundle's startup and favorites data operations with the runtime. Preserve the existing markup, styles, translations, and visual design.
+2. Add a browser integration harness that loads the unchanged dashboard DOM with the runtime and verifies a dashboard control can call the runtime through a DOM event. The harness strips the protected legacy script before loading the page, so it cannot create a legacy guest session. (Implemented; CI validation is being rerun after aligning soft-delete behavior.)
+3. Build and test isolated DOM bindings for the existing add form and favorite actions (read, archive/restore, soft-delete, explicit permanent delete). The bindings are implemented in `guest/aqx-dashboard-dom-bindings.js` and tested in `guest/aqx-dashboard-dom-bindings.test.mjs`; they are not loaded in production yet. Next, replace the protected bundle's startup and favorites data operations with the runtime. Preserve the existing markup, styles, translations, and visual design.
 4. Map archive/restore to encrypted item updates; keep permanent delete explicit.
 5. Replace device-management UI actions with local IndexedDB trusted-device listing/revocation. Do not call legacy device endpoints.
 6. Replace old recovery-key and library-merge UI with vault UUID + 24-word phrase recovery and explicit export/import.

@@ -1,10 +1,10 @@
 # AQX Favorites dashboard migration plan
 
-Status: adapter and sessionless controller foundations implemented; the existing dashboard is not yet switched over.
+Status: dashboard adapter, sessionless controller, and runtime boundary implemented and covered by automated tests. The existing dashboard is not yet switched over.
 
 ## Preserve the existing interface
 
-The current `guest/index.html` contains the established dashboard markup, styles, translations, and a protected inline application bundle. Do not redesign or replace the page. The migration should change only the data/authentication layer after the adapter contract is tested.
+The current `guest/index.html` contains the established dashboard markup, styles, translations, and a protected inline application bundle. Do not redesign or replace the page. The migration changes only the data/authentication layer after the adapter contract is tested.
 
 ## Current legacy dashboard behavior discovered
 
@@ -28,21 +28,27 @@ The encrypted Guest Vault payload stores canonical item fields such as:
 - item: `id, original_url, canonical_url, title, note, collection_id, tags, saved_at, updated_at, read, archived`
 - collection: `id, name, icon, created`
 
-The new `guest/aqx-dashboard-vault-adapter.js` translates between these two shapes without changing the UI. It supports load, add, partial update, archive, remove, batch import, and collection updates. Adapter tests verify that partial updates preserve notes/tags/collections and imported source metadata.\n\nThe new `guest/aqx-dashboard-vault-controller.js` provides a sessionless startup and operation boundary for the dashboard. It opens only an explicitly remembered local vault, requests recovery when no remembered vault is available, publishes dashboard snapshots after mutations, and never imports the legacy local cache automatically. It is currently isolated and tested; it is not yet loaded by `guest/index.html`.
+`guest/aqx-dashboard-vault-adapter.js` translates between these shapes and supports load, add, partial update, archive, remove, batch import, and collection updates.
+
+`guest/aqx-dashboard-vault-controller.js` provides sessionless startup and operation control. It opens only an explicitly remembered local vault, requests recovery when no remembered vault is available, publishes snapshots after mutations, and never imports the legacy local cache.
+
+`guest/aqx-dashboard-runtime.js` is the next integration boundary for the protected dashboard. It exposes the same view-model operations, keeps local read-state when refreshing, redirects to onboarding when no remembered vault is linked, and does not read legacy guest tokens or pending queues. It is tested in isolation and is not yet loaded by `guest/index.html`.
 
 ## Next implementation steps
 
-1. Integrate the tested sessionless controller into the protected dashboard application bundle, replacing its old startup path; if no remembered device exists, route to onboarding.
-2. Replace the dashboard's cloud load/save calls with the dashboard adapter, preserving local read-state and UI preferences.
-3. Map archive/restore to encrypted item updates; keep explicit delete separate.
-4. Replace device-management UI actions with local IndexedDB trusted-device listing/revocation. Do not call legacy device endpoints.
-5. Replace old recovery-key and library-merge UI with vault UUID + 24-word phrase recovery and an explicit export/import flow.
-6. Keep the community/review features isolated from favorites storage. They need a separately verified service/API before changing their behavior.
-7. Add browser-level regression tests for save, edit, archive, restore, import, collection membership, and no-session behavior.
+1. Complete and pass the new runtime unit/static tests.
+2. Add a browser integration harness that loads the unchanged dashboard DOM with the runtime and verifies the real UI handlers can use it.
+3. Replace the protected bundle's startup and favorites data operations with the runtime. Preserve the existing markup, styles, translations, and visual design.
+4. Map archive/restore to encrypted item updates; keep permanent delete explicit.
+5. Replace device-management UI actions with local IndexedDB trusted-device listing/revocation. Do not call legacy device endpoints.
+6. Replace old recovery-key and library-merge UI with vault UUID + 24-word phrase recovery and explicit export/import.
+7. Keep community/review features isolated from favorites storage. They need a separately verified service/API before changing their behavior.
+8. Add browser-level regression tests for save, edit, archive, restore, import, collection membership, and no-session behavior.
 
 ## Data safety gates
 
-- Do not automatically import legacy localStorage tokens or session flags.
+- Do not automatically import legacy localStorage tokens, pending queues, or session flags.
 - Do not overwrite or delete the user's local dashboard cache during the first connection.
 - Preserve the local cache as a recovery source until a successful encrypted vault load and explicit migration confirmation.
+- Guest Vault records must not auto-expire or auto-delete. Permanent deletion remains an explicit owner action.
 - No live production write, deployment, or merge without explicit approval.

@@ -74,3 +74,31 @@ test("rejects unsupported payload schema and invalid URLs", async () => {
   const good = createGuestFavorites({ vault: mockVault(), vaultId, recoveryPhrase: phrase });
   await assert.rejects(() => good.add({ url: "javascript:alert(1)" }), /INVALID_FAVORITE_URL/);
 });
+
+test("serializes concurrent additions without losing either favorite", async () => {
+  const vault = mockVault();
+  const favorites = createGuestFavorites({ vault, vaultId, recoveryPhrase: phrase });
+  const [a, b] = await Promise.all([
+    favorites.add({ url: "https://one.example/a", title: "One" }),
+    favorites.add({ url: "https://two.example/b", title: "Two" })
+  ]);
+  const items = await favorites.list();
+  assert.equal(items.length, 2);
+  assert.equal(new Set(items.map(item => item.canonical_url)).size, 2);
+  assert.ok(a.revision < b.revision || b.revision < a.revision);
+});
+
+test("accepts canonical_url as the only URL field and safely skips malformed legacy entries", async () => {
+  const vault = mockVault({
+    format: "aqx-guest-favorites",
+    schema_version: 1,
+    items: [{ id: "broken", url: "not a URL" }],
+    collections: [],
+    metadata: {}
+  });
+  const favorites = createGuestFavorites({ vault, vaultId, recoveryPhrase: phrase });
+  const added = await favorites.add({ canonical_url: "https://valid.example/path" });
+  assert.equal(added.item.original_url, "https://valid.example/path");
+  assert.equal((await favorites.remove("https://valid.example/path")).removed, true);
+  assert.equal((await favorites.list()).length, 1);
+});

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#6d4bd1">
+<title>مجتمع المفضلة | AQX Favorites</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#28213d;background:#f7f5fc}
+*{box-sizing:border-box}body{margin:0;padding:22px;background:linear-gradient(180deg,#f1edfb 0,#f8f7fc 260px)}
+main{max-width:920px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+a{color:#6342ad;text-decoration:none;font-weight:700}.brand{font-weight:800;color:#50328f;font-size:19px}
+h1{font-size:26px;margin:18px 0 6px;color:#352454}.sub{color:#756d86;line-height:1.8;margin:0 0 20px}
+.summary{background:linear-gradient(120deg,#6848b5,#8766cf);color:white;border-radius:20px;padding:22px;display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 12px 30px #5c3b9b24}
+.summary small{display:block;opacity:.9}.avg{font-size:38px;font-weight:800;line-height:1.2}.stars{color:#f9d76b;letter-spacing:2px;font-size:22px}.count{font-size:14px;opacity:.9;margin-top:6px}
+.card{background:#fff;border:1px solid #e8e2f2;border-radius:16px;padding:18px;margin:16px 0;box-shadow:0 5px 20px #28104b08}
+h2{font-size:19px;margin:0 0 14px;color:#493176}
+input,textarea,button{font:inherit;border-radius:10px;padding:11px;border:1px solid #d9d1e8;width:100%}
+textarea{min-height:90px;resize:vertical}label{display:block;font-size:14px;font-weight:700;margin:12px 0 6px}
+button{cursor:pointer;background:#6848b5;color:white;border:0;font-weight:700;margin-top:12px}
+button:disabled{opacity:.55;cursor:wait}.rating-pick{display:flex;direction:ltr;justify-content:flex-end;gap:5px;margin:8px 0}
+.rating-pick button{width:42px;height:42px;padding:0;margin:0;background:#f1edf8;color:#b7a8d2;font-size:25px}
+.rating-pick button.active{color:#d18a00;background:#fff6df}
+.review{border-top:1px solid #eee9f5;padding:14px 0}.review:first-child{border-top:0}
+.review-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.name{font-weight:750;color:#443064}.date{font-size:12px;color:#898198}.review-stars{color:#d18a00;letter-spacing:1px}
+.comment{white-space:pre-wrap;line-height:1.8;margin:8px 0 0;color:#514a60}
+ .attach-row{display:flex;align-items:center;gap:12px;margin:10px 0 16px}.attach-btn{width:42px;height:42px;border:0;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary2));color:#fff;font-size:28px;line-height:1;box-shadow:0 6px 16px rgba(109,75,209,.25)}.attach-names{font-size:12px;color:var(--muted)}.review-files{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.review-files a{font-size:12px;padding:7px 10px;border-radius:10px;background:#f1edfc;color:var(--primary)}.status{font-size:13px;color:#63567b;margin-top:10px;min-height:20px}
+.empty{color:#817990;text-align:center;padding:25px 10px}
+@media(max-width:560px){body{padding:14px}.summary{padding:17px}.avg{font-size:32px}.top{align-items:flex-start}}
+</style>
+</head>
+<body><main>
+<div class="top"><div class="brand">AQX Favorites</div><a href="/guest/index.html">العودة إلى المفضلة ←</a></div>
+<h1>مجتمع المفضلة</h1>
+<p class="sub">آراء وتجارب مستخدمي AQX Favorites — شاركنا تقييمك وساعد الآخرين على التعرف على الخدمة.</p>
+<section class="summary" aria-live="polite">
+<div><small>متوسط التقييم العام للمفضلة</small><div class="avg" id="average">—</div><div class="stars" id="averageStars">☆☆☆☆☆</div><div class="count" id="count">جارٍ تحميل التقييمات…</div></div>
+<div aria-hidden="true" style="font-size:42px">★</div>
+</section>
+<section class="card"><h2>تقييمات ومراجعات المستخدمين</h2><div id="reviews"><div class="empty">جارٍ تحميل التقييمات…</div></div></section>
+</main>
+<script>
+(()=> {
+const API="https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-community";
+const API_HEADERS={"apikey":"sb_publishable_n9SyjhXYWVPiyl8MDG67Rg_yDN3mcxN"};
+const $=id=>document.getElementById(id);
+const stars=n=>"★".repeat(Math.max(0,Math.min(5,n)))+"☆".repeat(5-Math.max(0,Math.min(5,n)));
+function safeDate(v){try{return new Intl.DateTimeFormat("ar-EG",{dateStyle:"medium"}).format(new Date(v))}catch{return ""}}
+async function load(){
+ try{
+  const [summaryRes,reviewsRes]=await Promise.all([
+   fetch(API+"/summary",{headers:API_HEADERS}),
+   fetch(API+"/reviews?limit=50",{headers:API_HEADERS})
+  ]);
+  if(!summaryRes.ok||!reviewsRes.ok)throw new Error("تعذر جلب التقييمات");
+  const summary=await summaryRes.json(),data=await reviewsRes.json();
+  const average=Number(summary.average)||0;
+  $("average").textContent=average.toFixed(1)+"/5";
+  $("averageStars").textContent=stars(Math.round(average));
+  $("count").textContent="بناءً على "+Number(summary.count||0)+" تقييم";
+  const root=$("reviews");root.replaceChildren();
+  if(!Array.isArray(data.reviews)||!data.reviews.length){
+   const empty=document.createElement("div");empty.className="empty";
+   empty.textContent="لا توجد تقييمات أو مراجعات منشورة بعد.";
+   root.append(empty);return;
+  }
+  for(const item of data.reviews){
+   const article=document.createElement("article");article.className="review";
+   const head=document.createElement("div");head.className="review-head";
+   const name=document.createElement("span");name.className="name";name.textContent=item.display_name||"مستخدم المفضلة";
+   const date=document.createElement("span");date.className="date";date.textContent=safeDate(item.created_at);
+   head.append(name,date);
+   const score=document.createElement("div");score.className="review-stars";score.textContent=stars(Number(item.rating)||0);
+   article.append(head,score);
+   if(item.review_text){
+    const comment=document.createElement("p");comment.className="comment";
+    comment.textContent=item.review_text;article.append(comment);
+   }
+   if(Array.isArray(item.attachments)&&item.attachments.length){
+    const files=document.createElement("div");files.className="review-files";
+    for(const file of item.attachments){
+     if(!file.url)continue;
+     const link=document.createElement("a");link.href=file.url;link.target="_blank";
+     link.rel="noopener noreferrer";link.textContent="📎 "+(file.name||"ملف مرفق");files.append(link);
+    }
+    article.append(files);
+   }
+   root.append(article);
+  }
+ }catch(error){
+  $("count").textContent="تعذر تحميل التقييمات";
+  $("reviews").textContent="حدث خطأ في تحميل تقييمات المجتمع. حاول تحديث الصفحة.";
+ }
+}
+load();
+})();
+</script></body></html>

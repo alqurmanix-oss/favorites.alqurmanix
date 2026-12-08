@@ -22,6 +22,7 @@ const server = http.createServer((req, res) => {
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
     await page.goto("http://127.0.0.1:4173/integrations/trusted-device/browser-test.html");
+    await page.waitForFunction(() => window.__aqxReady === true);
     const result = await page.evaluate(async () => {
       const vaultId = "123e4567-e89b-42d3-a456-426614174000";
       const phrase = [...Array(23).fill("abandon"), "art"].join(" ");

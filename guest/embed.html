@@ -160,8 +160,9 @@ async function loadRecent(){
     const adScript=document.createElement('script');
     adScript.src='https://data527.click/js/responsive.js';
     adScript.async=true;
-    ad.appendChild(adScript);
     slot.appendChild(ad);box.appendChild(slot);
+    // Load the provider script only after its placement is attached to the live document.
+    ad.appendChild(adScript);
    }
   });
   renderingRecent=false;

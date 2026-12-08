@@ -102,3 +102,46 @@ test("accepts canonical_url as the only URL field and safely skips malformed leg
   assert.equal((await favorites.remove("https://valid.example/path")).removed, true);
   assert.equal((await favorites.list()).length, 1);
 });
+
+
+test("updates favorite metadata while preserving identity and original saved date", async () => {
+  const vault = mockVault();
+  const favorites = createGuestFavorites({ vault, vaultId, recoveryPhrase: phrase });
+  const first = await favorites.add({ url: "https://example.com/a", title: "Before", saved_at: "2026-01-02T00:00:00.000Z" });
+  const result = await favorites.update(first.item.id, { title: "After", note: "updated note", archived: true });
+  assert.equal(result.updated, true);
+  assert.equal(result.item.id, first.item.id);
+  assert.equal(result.item.title, "After");
+  assert.equal(result.item.note, "updated note");
+  assert.equal(result.item.archived, true);
+  assert.equal(result.item.saved_at, "2026-01-02T00:00:00.000Z");
+});
+
+test("imports a bounded batch once with duplicate and invalid reporting", async () => {
+  const vault = mockVault();
+  const favorites = createGuestFavorites({ vault, vaultId, recoveryPhrase: phrase });
+  await favorites.add({ url: "https://existing.example/a", title: "Existing" });
+  const beforeUpdates = vault.calls.filter(x => x === "update").length;
+  const result = await favorites.importBatch([
+    { url: "https://existing.example/a#duplicate", title: "Duplicate existing" },
+    { url: "https://new.example/a", title: "New A", tags: ["work"], source_platform: "Blogger" },
+    { canonical_url: "https://new.example/a#same", title: "Duplicate in batch" },
+    { url: "javascript:alert(1)", title: "Unsafe" },
+    null
+  ]);
+  assert.deepEqual(
+    { imported: result.imported, duplicates: result.duplicates, rejected: result.rejected },
+    { imported: 1, duplicates: 2, rejected: 2 }
+  );
+  assert.equal(vault.calls.filter(x => x === "update").length, beforeUpdates + 1);
+  const items = await favorites.list();
+  assert.equal(items.length, 2);
+  assert.equal(items.find(x => x.title === "New A").source_platform, "Blogger");
+});
+
+test("rejects oversized import batches without mutating the vault", async () => {
+  const vault = mockVault();
+  const favorites = createGuestFavorites({ vault, vaultId, recoveryPhrase: phrase });
+  await assert.rejects(() => favorites.importBatch(Array(1001).fill({ url: "https://example.com" })), /IMPORT_BATCH_TOO_LARGE/);
+  assert.equal(vault.calls.includes("update"), false);
+});

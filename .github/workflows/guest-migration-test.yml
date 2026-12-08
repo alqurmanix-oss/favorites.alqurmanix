@@ -5,6 +5,7 @@ on:
     paths:
       - "integrations/guest-migration/**"
       - "integrations/trusted-device/**"
+      - "integrations/guest-vault-bip39/**"
       - ".github/workflows/guest-migration-test.yml"
   push:
     branches:
@@ -37,3 +38,9 @@ jobs:
       - name: Run trusted-device fail-closed tests
         working-directory: integrations/trusted-device
         run: node test.js
+      - name: Install pinned BIP-39 dependency
+        working-directory: integrations/guest-vault-bip39
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run official BIP-39 vector tests
+        working-directory: integrations/guest-vault-bip39
+        run: npm test

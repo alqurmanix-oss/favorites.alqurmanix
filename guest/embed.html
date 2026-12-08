@@ -157,12 +157,18 @@ async function loadRecent(){
     ad.className='ze85060607f';
     ad.setAttribute('data-domain','//data527.click');
     ad.setAttribute('data-affquery','/9be403d6a3ed12575095/e85060607f/?placementName=mofadela1');
-    const adScript=document.createElement('script');
-    adScript.src='https://data527.click/js/responsive.js';
-    adScript.async=true;
     slot.appendChild(ad);box.appendChild(slot);
-    // Load the provider script only after its placement is attached to the live document.
-    ad.appendChild(adScript);
+    // Use a parser-loaded placement document: the provider's script scans its
+    // own static <ins> tag and may not initialize reliably when injected later.
+    const adFrame=document.createElement('iframe');
+    adFrame.src='/guest/recent-ad.html?v=2';
+    adFrame.title='إعلان';
+    adFrame.width='300';adFrame.height='250';
+    adFrame.loading='eager';
+    adFrame.referrerPolicy='strict-origin-when-cross-origin';
+    adFrame.setAttribute('sandbox','allow-scripts allow-same-origin');
+    adFrame.style.cssText='display:block;width:300px;height:250px;max-width:100%;border:0;background:transparent';
+    slot.replaceChildren(adFrame);
    }
   });
   renderingRecent=false;

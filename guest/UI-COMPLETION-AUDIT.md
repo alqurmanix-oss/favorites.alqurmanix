@@ -12,7 +12,7 @@ This is an implementation audit, not a claim that the interfaces are complete. E
 | Vault onboarding (`guest/onboarding.html`) | Create/restore and remembered-device prompt are implemented. | Add browser-level coverage for create, 24-word validation, restore failure, copy/download, remember-device success/failure, return URL validation, and secret clearing. Review QR behavior so recovery data is not accidentally exposed or retained. |
 | Save page (`guest/save.html`) | Uses the sessionless app and remembered vault to save a URL. | Cover invalid URL, duplicate, no remembered vault, expired/revoked local key, popup-close behavior, and error/retry states in browser tests. |
 | Recent page (`guest/recent.html`) | Uses the sessionless app and lists the five latest saved records. | Add tests for empty/error states, invalid image metadata, link safety, and no remembered vault. |
-| Embed/widget (`guest/embed.html`) | **Not migrated:** inline implementation still calls legacy `/guest/session`-style token APIs and reads the old guest-token storage key. This conflicts with the no-guest-session design. | Replace only its data/auth layer with `AQXGuestVaultApp`; preserve existing embed markup and styling. Cover save mode, recent mode, parent messaging, resize, blocked popup, no vault, and revoked device. |
+| Embed/widget (`guest/embed.html`) | Migrated to `embed-app.js`; save mode opens the sessionless save page and recent mode reads through the remembered Guest Vault. Existing markup/styles are preserved. | Add browser tests for save/recent modes, parent messaging, blocked popup, missing vault, and revoked device. |
 | Browser extension | Existing extension workflows have separate queue/export tests. | Verify its save handoff uses the same vault contract and never creates a guest session; add end-to-end browser coverage after dashboard integration. |
 
 ## Completion gates
@@ -36,4 +36,4 @@ This is an implementation audit, not a claim that the interfaces are complete. E
 
 ## Current release status
 
-The runtime, vault controller, adapter, and isolated DOM bindings are testable components. They are not proof that the production dashboard or embed has been migrated. Keep the pull request unmerged and do not deploy until the gates above pass.
+The runtime, vault controller, adapter, and isolated DOM bindings are testable components. The embed data layer has now been migrated, but the production dashboard is not migrated: its protected legacy bundle still creates guest sessions and uses legacy tokens. Keep the pull request unmerged and do not deploy until the gates above pass.

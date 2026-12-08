@@ -1,9 +1,7 @@
 /**
  * AQX Favorites dashboard runtime bridge.
- *
- * This module is the single integration boundary between the existing
- * dashboard view model and the sessionless encrypted Guest Vault controller.
- * It intentionally does not read legacy guest tokens, queues, or session state.
+ * It connects the existing dashboard view model to the sessionless encrypted Guest Vault.
+ * It never reads legacy guest tokens, queues, or session state.
  */
 import { createAqxDashboardVaultController } from "./aqx-dashboard-vault-controller.js";
 
@@ -33,7 +31,6 @@ export function createAqxDashboardRuntime(options = {}) {
   let viewState = normalizeSnapshot(options.initialSnapshot || {});
   let started = false;
   let closed = false;
-
   const onSnapshot = typeof options.onSnapshot === "function" ? options.onSnapshot : () => {};
   const onStatus = typeof options.onStatus === "function" ? options.onStatus : () => {};
   const onNeedsRecovery = typeof options.onNeedsRecovery === "function"
@@ -45,10 +42,9 @@ export function createAqxDashboardRuntime(options = {}) {
       };
 
   function acceptSnapshot(snapshot) {
-    const next = preserveLocalReadState(normalizeSnapshot(snapshot), viewState.items);
-    viewState = next;
-    onSnapshot(structuredClone(next));
-    return next;
+    viewState = preserveLocalReadState(normalizeSnapshot(snapshot), viewState.items);
+    onSnapshot(structuredClone(viewState));
+    return viewState;
   }
 
   const controller = createAqxDashboardVaultController({
@@ -74,56 +70,24 @@ export function createAqxDashboardRuntime(options = {}) {
       onStatus({ status: result.status, reason: result.reason || "" });
       return result;
     },
-    async load() {
-      await requireStarted();
-      return acceptSnapshot(await controller.load());
-    },
-    async add(item) {
-      await requireStarted();
-      const result = await controller.add(item);
-      return { ...result, snapshot: acceptSnapshot(result.snapshot) };
-    },
-    async update(id, patch) {
-      await requireStarted();
-      const result = await controller.update(id, patch);
-      return { ...result, snapshot: acceptSnapshot(result.snapshot) };
-    },
-    async archive(id, archived = true) {
-      await requireStarted();
-      const result = await controller.archive(id, archived);
-      return { ...result, snapshot: acceptSnapshot(result.snapshot) };
-    },
-    async remove(id) {
-      await requireStarted();
-      const result = await controller.remove(id);
-      return { ...result, snapshot: acceptSnapshot(result.snapshot) };
-    },
-    async importBatch(items) {
-      await requireStarted();
-      const result = await controller.importBatch(items);
-      return { ...result, snapshot: acceptSnapshot(result.snapshot) };
-    },
-    async updateCollections(collections) {
-      await requireStarted();
-      const result = await controller.updateCollections(collections);
-      return { ...result, snapshot: acceptSnapshot(result.snapshot) };
-    },
-    async listRememberedDevices() {
-      return controller.listRememberedDevices();
-    },
+    async load() { await requireStarted(); return controller.load(); },
+    async add(item) { await requireStarted(); return controller.add(item); },
+    async update(id, patch) { await requireStarted(); return controller.update(id, patch); },
+    async archive(id, archived = true) { await requireStarted(); return controller.archive(id, archived); },
+    async remove(id) { await requireStarted(); return controller.remove(id); },
+    async importBatch(items) { await requireStarted(); return controller.importBatch(items); },
+    async updateCollections(collections) { await requireStarted(); return controller.updateCollections(collections); },
+    async listRememberedDevices() { return controller.listRememberedDevices(); },
     async revokeRememberedDevice(vaultId) {
+      const activeVaultId = controller.vaultId;
       const result = await controller.revokeRememberedDevice(vaultId);
-      if (String(vaultId || "") === controller.vaultId || !vaultId) {
+      if (!vaultId || String(vaultId) === activeVaultId) {
         started = false;
         viewState = normalizeSnapshot({});
       }
       return result;
     },
-    close() {
-      closed = true;
-      started = false;
-      controller.close();
-    },
+    close() { closed = true; started = false; controller.close(); },
     get ready() { return started && controller.ready && !closed; },
     get snapshot() { return structuredClone(viewState); },
     get vaultId() { return controller.vaultId; }

@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const ORIGIN='https://favorites.alqurmanix.com';
-const EMBED_URL=ORIGIN+'/guest/embed.html?mode=recent&v=24';
+const EMBED_URL=ORIGIN+'/guest/embed.html?mode=recent&v=25';
 const loader=document.currentScript;
 if(window.__AQX_FAVORITES_FLOATING_V3__)return;
 window.__AQX_FAVORITES_FLOATING_V3__=true;

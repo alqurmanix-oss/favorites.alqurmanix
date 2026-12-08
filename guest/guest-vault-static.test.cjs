@@ -8,6 +8,7 @@ const onboarding = read("onboarding.html");
 const onboardingApp = read("onboarding-app.js");
 const vaultBridge = read("aqx-guest-vault-app.js");
 const dashboardController = read("aqx-dashboard-vault-controller.js");
+const dashboardRuntime = read("aqx-dashboard-runtime.js");
 const savePage = read("save.html");
 const saveApp = read("save-app.js");
 const recentPage = read("recent.html");
@@ -15,7 +16,8 @@ const recentApp = read("recent-app.js");
 
 for (const [name, source] of [
   ["onboarding.html", onboarding], ["onboarding-app.js", onboardingApp],
-  ["aqx-guest-vault-app.js", vaultBridge], ["aqx-dashboard-vault-controller.js", dashboardController], ["save.html", savePage],
+  ["aqx-guest-vault-app.js", vaultBridge], ["aqx-dashboard-vault-controller.js", dashboardController],
+  ["aqx-dashboard-runtime.js", dashboardRuntime], ["save.html", savePage],
   ["save-app.js", saveApp], ["recent.html", recentPage], ["recent-app.js", recentApp]
 ]) {
   assert.doesNotMatch(source, /aqx-favorites-guest|x-aqx-guest-token|\/guest\/session|SESSION_ONLY_KEY|sessionStorage|guest_token|device_token/i,
@@ -38,10 +40,15 @@ assert.match(vaultBridge, /revokeRememberedDevice/);
 assert.match(dashboardController, /revokeRememberedDevice/);
 assert.match(dashboardController, /GUEST_VAULT_NOT_READY/);
 assert.doesNotMatch(dashboardController, /sessionStorage|x-aqx-guest-token|\/guest\/session/);
+assert.match(dashboardRuntime, /createAqxDashboardVaultController/);
+assert.match(dashboardRuntime, /importBatch\(items\)/);
+assert.match(dashboardRuntime, /updateCollections\(collections\)/);
+assert.match(dashboardRuntime, /onNeedsRecovery/);
+assert.doesNotMatch(dashboardRuntime, /localStorage|sessionStorage|x-aqx-guest-token|\/guest\/session|aqx_favorites_pending/i);
 assert.match(saveApp, /favorites\.add\(/);
-assert.match(saveApp, /setStatus\("جارٍ حفظ الصفحة في خزنتك المشفّرة…"/); 
+assert.match(saveApp, /setStatus\("جارٍ حفظ الصفحة في خزنتك المشفّرة…"/);
 assert.doesNotMatch(saveApp, /finish\(true, "جارٍ حفظ الصفحة/);
 assert.match(recentApp, /favorites\.list\(/);
 assert.doesNotMatch(savePage + recentPage, /aqx-favorites-guest|x-aqx-guest-token/);
 
-console.log("PASS: guest web pages use vault UUID + 24-word recovery, trusted-device key storage, and no guest sessions/tokens");
+console.log("PASS: guest web pages and dashboard runtime use vault UUID + 24-word recovery, trusted-device key storage, and no guest sessions/tokens");

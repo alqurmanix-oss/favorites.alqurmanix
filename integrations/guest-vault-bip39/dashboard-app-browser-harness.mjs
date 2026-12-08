@@ -34,7 +34,7 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
         async snapshot() { return { revision: stored.revision, payload: { items: copy(stored.items), collections: copy(stored.collections) } }; },
         async list() { return copy(stored.items); },
         async add(item) {
-          const saved = { ...item, id: item.id || crypto.randomUUID(), saved_at: item.saved_at || new Date().toISOString() };
+          const saved = { ...item, id: item.id || "browser-item-" + (stored.items.length + 1), saved_at: item.saved_at || new Date().toISOString() };
           stored.items.push(saved); stored.revision++; return { item: copy(saved) };
         },
         async update(id, patch) {
@@ -43,7 +43,7 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
           stored.items[index] = { ...stored.items[index], ...patch, updated_at: new Date().toISOString() };
           stored.revision++; return { item: copy(stored.items[index]) };
         },
-        async importBatch(items) { stored.items.push(...items.map(item => ({ ...item, id: crypto.randomUUID() }))); stored.revision++; return { imported: items.length }; },
+        async importBatch(items) { stored.items.push(...items.map(item => ({ ...item, id: "browser-import-" + Math.random().toString(16).slice(2) }))); stored.revision++; return { imported: items.length }; },
         async remove(id) { stored.items = stored.items.filter(item => item.id !== id); stored.revision++; return { removed: true }; },
         async updateCollections(collections) { stored.collections = copy(collections); stored.revision++; return { updated: true }; }
       };

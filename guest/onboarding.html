@@ -158,14 +158,26 @@ async function openExisting(){
 }
 async function upgradeExisting(){
  const token=localStorage.getItem(TOKEN_KEY)||'';
- if(!token)return false;
+ const recovery=localStorage.getItem(SYNC_CODE_KEY)||'';
+ if(!token&&!recovery)return false;
  try{
-  const check=await request('/items?limit=1',token);
-  if(localStorage.getItem(RECOVERY_SET_KEY)==='1'&&localStorage.getItem(SYNC_CODE_KEY)){
-   if(localStorage.getItem(DEVICE_TRUSTED_KEY)==='1'||sessionStorage.getItem(SESSION_ONLY_KEY)==='1'){finish();return true}
-   showTrustPrompt(token,localStorage.getItem(SYNC_CODE_KEY)||token);return true;
+  let activeToken=token,check;
+  try{check=await request('/items?limit=1',activeToken)}
+  catch(firstError){
+   if(!recovery)throw firstError;
+   check=await request('/items?limit=1',recovery);
+   const trusted=await request('/guest/device/trust',recovery,{method:'POST',body:JSON.stringify({device_label:currentDeviceLabel()})});
+   if(!trusted.device_token)throw new Error('تعذر تجديد جلسة الجهاز.');
+   activeToken=trusted.device_token;
+   localStorage.setItem(TOKEN_KEY,activeToken);
+   localStorage.setItem(DEVICE_TRUSTED_KEY,'1');
+   sessionStorage.removeItem(SESSION_ONLY_KEY);
   }
-  await activateForGuest(token,check.guest_id||'');
+  if(localStorage.getItem(RECOVERY_SET_KEY)==='1'&&recovery){
+   if(localStorage.getItem(DEVICE_TRUSTED_KEY)==='1'||sessionStorage.getItem(SESSION_ONLY_KEY)==='1'){finish();return true}
+   showTrustPrompt(activeToken,recovery);return true;
+  }
+  await activateForGuest(activeToken,check.guest_id||'');
   return true;
  }catch{return false}
 }

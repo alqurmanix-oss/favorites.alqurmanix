@@ -5,7 +5,6 @@
   "version": "1.0.0",
   "description": "احفظ الروابط من أي موقع إلى مكتبة AQX Favorites، مع طابور حفظ يعمل دون اتصال.",
   "permissions": ["activeTab", "storage", "contextMenus", "alarms"],
-  "host_permissions": ["https://vuszqzgldbsscuxdfhdz.supabase.co/*"],
   "background": { "service_worker": "background.js" },
   "action": {
     "default_title": "احفظ في AQX Favorites",

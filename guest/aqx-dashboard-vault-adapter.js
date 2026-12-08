@@ -37,12 +37,31 @@ function asVaultItem(item) {
   };
 }
 
+function asVaultPatch(patch) {
+  const result = { ...patch };
+  if ("url" in patch || "canonical_url" in patch || "original_url" in patch) {
+    const url = String(patch.url || patch.canonical_url || patch.original_url || "");
+    if ("original_url" in patch || "url" in patch) result.original_url = String(patch.original_url || url);
+    if ("canonical_url" in patch || "url" in patch) result.canonical_url = String(patch.canonical_url || url);
+  }
+  if ("description" in patch) result.note = String(patch.description || "");
+  if ("collection" in patch) result.collection_id = String(patch.collection || "");
+  if ("tags" in patch) result.tags = Array.isArray(patch.tags) ? patch.tags.slice(0, 50) : [];
+  if ("archived" in patch) result.archived = Boolean(patch.archived);
+  return result;
+}
+
 export function createAqxDashboardVaultAdapter(options) {
   const favorites = options?.favorites;
   if (!favorites || typeof favorites.list !== "function" || typeof favorites.add !== "function" ||
       typeof favorites.update !== "function" || typeof favorites.importBatch !== "function" ||
       typeof favorites.remove !== "function" || typeof favorites.updateCollections !== "function") {
     throw new TypeError("GUEST_FAVORITES_ADAPTER_REQUIRED");
+  }
+
+  async function updateFavorite(id, patch) {
+    const result = await favorites.update(id, asVaultPatch(patch));
+    return { ...result, item: result.item ? asDashboardItem(result.item) : null };
   }
 
   return Object.freeze({
@@ -63,12 +82,9 @@ export function createAqxDashboardVaultAdapter(options) {
       const result = await favorites.add(asVaultItem(dashboardItem));
       return { ...result, item: asDashboardItem(result.item) };
     },
-    async update(id, patch) {
-      const result = await favorites.update(id, asVaultItem(patch));
-      return { ...result, item: result.item ? asDashboardItem(result.item) : null };
-    },
+    update: updateFavorite,
     async archive(id, archived = true) {
-      return this.update(id, {
+      return updateFavorite(id, {
         archived: Boolean(archived),
         archived_at: archived ? new Date().toISOString() : null
       });

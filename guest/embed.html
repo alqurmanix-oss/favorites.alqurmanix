@@ -161,12 +161,11 @@ async function loadRecent(){
     // Use a parser-loaded placement document: the provider's script scans its
     // own static <ins> tag and may not initialize reliably when injected later.
     const adFrame=document.createElement('iframe');
-    adFrame.src='/guest/recent-ad.html?v=2';
+    adFrame.src='/guest/recent-ad.html?v=3';
     adFrame.title='إعلان';
     adFrame.width='300';adFrame.height='250';
     adFrame.loading='eager';
     adFrame.referrerPolicy='strict-origin-when-cross-origin';
-    adFrame.setAttribute('sandbox','allow-scripts allow-same-origin');
     adFrame.style.cssText='display:block;width:300px;height:250px;max-width:100%;border:0;background:transparent';
     slot.replaceChildren(adFrame);
    }

@@ -346,14 +346,14 @@ export function mountAqxDashboard(options = {}) {
   });
 
   root.addEventListener("input", event => {
-    if (event.target.id === "aqxSearch") { query = event.target.value; renderItems(); }
-  });
-  root.addEventListener("change", async event => {
-    if (event.target.id === "aqxCollectionFilter") { collectionFilter = event.target.value; renderItems(); }
-    if (event.target.id === "aqxImportFile" && event.target.files?.[0]) {
-      try { await importBookmarks(event.target.files[0]); }
-      catch (error) { setStatus(error.message || "تعذر استيراد الملف.", true); }
-      event.target.value = "";
+    if (event.target.id === "aqxSearch") {
+      query = event.target.value;
+      const cursor = event.target.selectionStart;
+      renderItems();
+      const nextSearch = $("aqxSearch");
+      nextSearch?.focus();
+      if (cursor !== null && cursor !== undefined) nextSearch?.setSelectionRange(cursor, cursor);
+    }
     }
   });
   root.addEventListener("click", event => {

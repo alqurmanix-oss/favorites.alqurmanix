@@ -60,6 +60,10 @@ jobs:
         working-directory: integrations/guest-vault-bip39
         run: npm run test:browser
 
+      - name: Run dashboard browser integration harness
+        working-directory: integrations/guest-vault-bip39
+        run: node --test dashboard-browser-harness.test.mjs
+
       - name: Test sessionless browser extension queue and export
         run: |
           node --check browser-extension/background.js

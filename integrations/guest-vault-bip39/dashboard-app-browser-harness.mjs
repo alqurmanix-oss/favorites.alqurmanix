@@ -80,8 +80,8 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
       search.value = "does-not-match";
       search.dispatchEvent(new Event("input", { bubbles: true }));
       const searchEmpty = document.getElementById("contentArea").textContent.includes("لا توجد نتائج مطابقة");
-      search.value = "";
-      search.dispatchEvent(new Event("input", { bubbles: true }));
+      document.getElementById("aqxSearch").value = "";
+      document.getElementById("aqxSearch").dispatchEvent(new Event("input", { bubbles: true }));
 
       if (!document.querySelector('[data-action="archive"][data-id="' + first.id + '"]')) throw new Error('ARCHIVE_BUTTON_MISSING view=' + document.querySelector('#contentArea').textContent);
       document.querySelector('[data-action="archive"][data-id="' + first.id + '"]').click();

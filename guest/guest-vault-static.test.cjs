@@ -56,7 +56,8 @@ assert.doesNotMatch(savePage + recentPage + embedPage + embedApp, /aqx-favorites
 assert.match(embedPage, /aqx-guest-vault-sdk\.js/);
 assert.match(embedPage, /aqx-trusted-device\.js/);
 assert.match(embedPage, /type="module" src="embed-app\.js"/);
-assert.match(embedApp, /AQXGuestVaultApp\.currentVaultId\(\)/);
+assert.match(embedApp, /const app = window\.AQXGuestVaultApp/);
+assert.match(embedApp, /app\.currentVaultId\(\)/);
 assert.match(embedApp, /favorites\.list\(\)/);
 assert.match(embedApp, /aqx-favorites-parent-open/);
 assert.match(embedApp, /aqx-favorites-tamper/);

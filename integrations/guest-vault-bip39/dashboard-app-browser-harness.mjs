@@ -1,0 +1,116 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { mkdtemp, rm } from "node:fs/promises";
+import { build } from "esbuild";
+import { chromium } from "playwright";
+
+test("real AQX dashboard markup runs through sessionless Guest Vault runtime", async () => {
+  const root = resolve(process.cwd(), "../..");
+  const html = await readFile(resolve(root, "guest/index.html"), "utf8");
+  const tempDir = await mkdtemp(resolve(tmpdir(), "aqx-dashboard-app-"));
+  const bundlePath = resolve(tempDir, "dashboard-app.js");
+  const dashboardDom = html
+    .replace(/<meta[^>]+http-equiv=["']Content-Security-Policy["'][^>]*>/i, "")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<script\b[^>]*\/>/gi, "");
+  await build({
+    entryPoints: [resolve(root, "guest/aqx-dashboard-app.js")],
+    bundle: true, format: "iife", globalName: "AQXDashboardAppModule",
+    outfile: bundlePath, platform: "browser", target: ["chrome120"]
+  });
+
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    await page.setContent(dashboardDom, { waitUntil: "domcontentloaded" });
+    await page.addScriptTag({ path: bundlePath });
+    const result = await page.evaluate(async () => {
+      const stored = { items: [], collections: [], revision: 0 };
+      const copy = value => structuredClone(value);
+      const favorites = {
+        async snapshot() { return { revision: stored.revision, payload: { items: copy(stored.items), collections: copy(stored.collections) } }; },
+        async list() { return copy(stored.items); },
+        async add(item) {
+          const saved = { ...item, id: item.id || crypto.randomUUID(), saved_at: item.saved_at || new Date().toISOString() };
+          stored.items.push(saved); stored.revision++; return { item: copy(saved) };
+        },
+        async update(id, patch) {
+          const index = stored.items.findIndex(item => item.id === id);
+          if (index < 0) throw new Error("ITEM_NOT_FOUND");
+          stored.items[index] = { ...stored.items[index], ...patch, updated_at: new Date().toISOString() };
+          stored.revision++; return { item: copy(stored.items[index]) };
+        },
+        async importBatch(items) { stored.items.push(...items.map(item => ({ ...item, id: crypto.randomUUID() }))); stored.revision++; return { imported: items.length }; },
+        async remove(id) { stored.items = stored.items.filter(item => item.id !== id); stored.revision++; return { removed: true }; },
+        async updateCollections(collections) { stored.collections = copy(collections); stored.revision++; return { updated: true }; }
+      };
+      window.AQXGuestVaultApp = {
+        currentVaultId: () => "browser-test-vault",
+        async withRememberedVault(vaultId, callback) { return callback({ vaultId, favorites }); },
+        async listRememberedDevices() { return []; },
+        async revokeRememberedDevice() { return { revoked: true }; }
+      };
+
+      const app = window.AQXDashboardAppModule.mountAqxDashboard();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      document.getElementById("addTop").click();
+      document.getElementById("itemTitle").value = "AQX dashboard test";
+      document.getElementById("itemUrl").value = "https://example.com/dashboard";
+      document.getElementById("itemDesc").value = "end-to-end dashboard";
+      document.getElementById("itemTags").value = "test, aqx";
+      document.getElementById("itemForm").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const first = app.snapshot.items[0];
+      const addRendered = document.getElementById("contentArea").textContent.includes("AQX dashboard test");
+
+      document.querySelector('[data-action="edit"][data-id="' + first.id + '"]').click();
+      document.getElementById("itemTitle").value = "AQX edited test";
+      document.getElementById("itemForm").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const edited = app.snapshot.items[0]?.title;
+
+      const search = document.getElementById("aqxSearch");
+      search.value = "does-not-match";
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+      const searchEmpty = document.getElementById("contentArea").textContent.includes("لا توجد نتائج مطابقة");
+      search.value = "";
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+
+      document.querySelector('[data-action="archive"][data-id="' + first.id + '"]').click();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const archived = app.snapshot.items[0]?.archived;
+      document.querySelector('[data-view="archived"]').click();
+      const archivedView = document.getElementById("contentArea").textContent.includes("AQX edited test");
+      document.querySelector('[data-action="archive"][data-id="' + first.id + '"]').click();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const restored = app.snapshot.items[0]?.archived === false;
+
+      document.querySelector('[data-view="settings"]').click();
+      const settingsRendered = document.getElementById("contentArea").textContent.includes("استيراد وتصدير");
+      document.querySelector('[data-command="export-html"]').click();
+      const collectionNav = document.querySelector('[data-view="collections"]');
+      collectionNav.click();
+      return {
+        ready: app.runtime.ready, addRendered, edited, searchEmpty, archived,
+        archivedView, restored, settingsRendered, itemCount: app.snapshot.items.length,
+        collectionNavPresent: Boolean(collectionNav)
+      };
+    });
+    assert.equal(result.ready, true);
+    assert.equal(result.addRendered, true);
+    assert.equal(result.edited, "AQX edited test");
+    assert.equal(result.searchEmpty, true);
+    assert.equal(result.archived, true);
+    assert.equal(result.archivedView, true);
+    assert.equal(result.restored, true);
+    assert.equal(result.settingsRendered, true);
+    assert.equal(result.itemCount, 1);
+    assert.equal(result.collectionNavPresent, true);
+  } finally {
+    await browser.close();
+    await rm(tempDir, { recursive: true, force: true });
+  }
+});

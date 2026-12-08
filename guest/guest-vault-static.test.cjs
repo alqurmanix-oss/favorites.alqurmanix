@@ -33,6 +33,8 @@ assert.match(vaultBridge, /localStorage\.setItem\(STORAGE_KEY, id\)/);
 assert.doesNotMatch(vaultBridge, /localStorage\.setItem\([^\n]*(phrase|mnemonic|accessKey)/i);
 assert.match(vaultBridge, /AQXTrustedDevice\.withTrustedDevice/);
 assert.match(saveApp, /favorites\.add\(/);
+assert.match(saveApp, /setStatus\("جارٍ حفظ الصفحة في خزنتك المشفّرة…"/); 
+assert.doesNotMatch(saveApp, /finish\(true, "جارٍ حفظ الصفحة/);
 assert.match(recentApp, /favorites\.list\(/);
 assert.doesNotMatch(savePage + recentPage, /aqx-favorites-guest|x-aqx-guest-token/);
 

@@ -55,6 +55,7 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
       };
 
       const app = window.AQXDashboardAppModule.mountAqxDashboard();
+      window.prompt = () => "Test collection";
       for (let attempt = 0; attempt < 40 && !app.runtime.ready; attempt++) await new Promise(resolve => setTimeout(resolve, 5));
       window.confirm = () => true;
       await new Promise(resolve => setTimeout(resolve, 0));
@@ -101,6 +102,11 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
       await new Promise(resolve => setTimeout(resolve, 0));
       const permanentDelete = app.snapshot.items.length === 0;
 
+      document.querySelector('[data-view="collections"]').click();
+      document.querySelector('[data-command="new-collection"]').click();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const collectionCreated = app.snapshot.collections.length === 1;
+
       if (!document.querySelector('[data-view="settings"]')) throw new Error('SETTINGS_NAV_MISSING');
       document.querySelector('[data-view="settings"]').click();
       const settingsRendered = document.getElementById("contentArea").textContent.includes("استيراد وتصدير");
@@ -109,6 +115,7 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
       const collectionNav = document.querySelector('[data-view="collections"]');
       collectionNav.click();
       return {
+        collectionCreated,
         permanentDelete,
         ready: app.runtime.ready, addRendered, edited, searchEmpty, archived,
         archivedView, restored, settingsRendered, itemCount: app.snapshot.items.length,
@@ -125,6 +132,7 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
     assert.equal(result.settingsRendered, true);
     assert.equal(result.itemCount, 0);
     assert.equal(result.permanentDelete, true);
+    assert.equal(result.collectionCreated, true);
     assert.equal(result.collectionNavPresent, true);
   } finally {
     await browser.close();

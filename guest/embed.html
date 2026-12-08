@@ -66,11 +66,23 @@ async function unlock(){
   if(tokenPromise)return tokenPromise;
   tokenPromise=(async()=>{
     const storage=await requestGuestStorageAccess();
-    let saved='';
-    try{saved=storage.getItem(TOKEN_KEY)||''}
+    let saved='',recovery='';
+    try{saved=storage.getItem(TOKEN_KEY)||'';recovery=storage.getItem('aqx_favorites_sync_code_v1')||''}
     catch{throw new Error('تعذر الوصول إلى مكتبة Guest المشتركة.')}
-    if(saved.length>=8)return saved;
-    throw new Error('لا توجد مكتبة مفعّلة على هذا المتصفح. افتح مكتبتك أو أنشئ مكتبة من AQX Favorites أولاً.');
+    if(saved.length>=32){
+      try{await api('/items?limit=1',saved);return saved}catch(e){
+        if(!recovery)throw e;
+      }
+    }
+    if(recovery.length>=32){
+      await api('/items?limit=1',recovery);
+      const trusted=await api('/guest/device/trust',recovery,{method:'POST',body:JSON.stringify({device_label:'متصفح معتمد تلقائيًا'})});
+      if(!trusted.device_token)throw new Error('تعذر تجديد جلسة الجهاز.');
+      storage.setItem(TOKEN_KEY,trusted.device_token);
+      storage.setItem('aqx_favorites_device_trusted_v1','1');
+      return trusted.device_token;
+    }
+    throw new Error('جلسة الضيف غير صالحة ولا يوجد مفتاح استرداد متاح. افتح مكتبتك وأعد تفعيل هذا الجهاز.');
   })();
   try{return await tokenPromise}finally{tokenPromise=null}
 }

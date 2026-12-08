@@ -64,6 +64,10 @@ jobs:
         working-directory: integrations/guest-vault-bip39
         run: node dashboard-browser-harness.mjs
 
+      - name: Run full dashboard application browser harness
+        working-directory: integrations/guest-vault-bip39
+        run: node dashboard-app-browser-harness.mjs
+
       - name: Test sessionless browser extension queue and export
         run: |
           node --check browser-extension/background.js
@@ -75,6 +79,7 @@ jobs:
           for file in guest/aqx-guest-vault-app.js guest/aqx-dashboard-vault-adapter.js guest/aqx-dashboard-vault-controller.js guest/aqx-dashboard-runtime.js guest/onboarding-app.js guest/save-app.js guest/recent-app.js; do
             node --input-type=module --check < "$file"
           done
+          node --input-type=module --check < guest/aqx-dashboard-app.js
           node --input-type=module --check < guest/aqx-dashboard-dom-bindings.js
       - name: Test dashboard DOM bindings
         run: node --test guest/aqx-dashboard-dom-bindings.test.mjs

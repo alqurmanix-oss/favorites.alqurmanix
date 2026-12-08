@@ -132,7 +132,7 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
 
       const saved = runtime.snapshot.items[0];
       const actions = document.createElement("div");
-      actions.innerHTML = '<button data-action="read" data-id="' + saved.id + '">read</button><button data-action="archive" data-id="' + saved.id + '">archive</button><button data-action="delete" data-id="' + saved.id + '">delete</button>';
+      actions.innerHTML = '<button data-action="read" data-id="' + saved.id + '">read</button><button data-action="archive" data-id="' + saved.id + '">archive</button><button data-action="delete" data-id="' + saved.id + '">delete</button><button data-action="permanent-delete" data-id="' + saved.id + '">permanent-delete</button>';
       document.getElementById("contentArea").appendChild(actions);
       actions.querySelector('[data-action="read"]').click();
       await new Promise(resolve => setTimeout(resolve, 0));
@@ -149,6 +149,9 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
       allowDelete = true;
       actions.querySelector('[data-action="delete"]').click();
       await new Promise(resolve => setTimeout(resolve, 0));
+      const softDeleteArchived = runtime.snapshot.items[0]?.archived;
+      actions.querySelector('[data-action="permanent-delete"]').click();
+      await new Promise(resolve => setTimeout(resolve, 0));
       unbind();
 
       return {
@@ -163,6 +166,7 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
         archivedState,
         restoredState,
         cancelledDeletePreserved,
+        softDeleteArchived,
         savedCallbacks: savedSnapshots.length,
         errors,
         vaultId: runtime.vaultId
@@ -172,7 +176,8 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
     assert.equal(result.present, true, "expected dashboard controls must exist");
     assert.equal(result.startStatus, "ready");
     assert.equal(result.ready, true);
-    assert.equal(result.itemCount, 0, "explicit delete action should remove the test favorite");
+    assert.equal(result.itemCount, 0, "explicit permanent delete should remove the test favorite");
+    assert.equal(result.softDeleteArchived, true, "existing delete action should archive, not hard-delete");
     assert.equal(result.itemUrl, "https://example.com/aqx-harness");
     assert.equal(result.itemTitle, "Browser harness favorite");
     assert.deepEqual(result.tags, ["browser", "guest"]);
@@ -180,7 +185,7 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
     assert.equal(result.archivedState, true);
     assert.equal(result.restoredState, false);
     assert.equal(result.cancelledDeletePreserved, true);
-    assert.equal(result.savedCallbacks, 5);
+    assert.equal(result.savedCallbacks, 6);
     assert.deepEqual(result.errors, []);
     assert.equal(result.vaultId, "browser-harness-vault");
   } finally {

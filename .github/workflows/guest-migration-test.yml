@@ -17,6 +17,7 @@ on:
       - "integrations/trusted-device/**"
       - "integrations/guest-vault-bip39/**"
       - "browser-extension/**"
+      - "guest/**"
       - ".github/workflows/guest-migration-test.yml"
 
 permissions:

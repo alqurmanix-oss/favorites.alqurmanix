@@ -1,8 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2.95.0";
 
-const URL = Deno.env.get("SUPABASE_URL")!;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const db = createClient(URL, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
+const db = createClient(SUPABASE_URL, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "apikey, authorization, content-type, x-client-info, x-aqx-guest-token",
@@ -90,7 +90,11 @@ Deno.serve(async(req:Request)=>{
         tags:Array.isArray(b.tags)?b.tags.slice(0,30).map((x:unknown)=>String(x).slice(0,50)):[],
         metadata:b.metadata&&typeof b.metadata==="object"&&!Array.isArray(b.metadata)?b.metadata:{}
       }).select("*").single();
-      if(error?.code==="23505") return out({error:"FAVORITE_ALREADY_EXISTS"},409);
+      if(error?.code==="23505") {
+        const {data:existing}=await db.from("aqx_guest_favorites_items").select("*")
+          .eq("guest_id",guest_id).eq("normalized_url",u.normalized_url).is("deleted_at",null).maybeSingle();
+        return out({success:true,already_saved:true,item:existing},200);
+      }
       if(error) throw new Error("FAVORITES_SAVE_FAILED");
       return out({success:true,item:data},201);
     }

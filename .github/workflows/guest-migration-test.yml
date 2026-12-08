@@ -45,3 +45,9 @@ jobs:
       - name: Run official BIP-39 vector tests
         working-directory: integrations/guest-vault-bip39
         run: npm test
+      - name: Install Chromium for browser tests
+        working-directory: integrations/guest-vault-bip39
+        run: npx playwright install --with-deps chromium
+      - name: Run real Chromium trusted-device tests
+        working-directory: integrations/guest-vault-bip39
+        run: npm run test:browser

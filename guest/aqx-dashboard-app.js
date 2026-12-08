@@ -350,6 +350,19 @@ export function mountAqxDashboard(options = {}) {
     }
   });
 
+  root.addEventListener("change", async event => {
+    if (event.target?.id !== "aqxImportFile") return;
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      await importBookmarks(file);
+    } catch (error) {
+      setStatus(error.message || "تعذر استيراد الملف.", true);
+    } finally {
+      event.target.value = "";
+    }
+  });
+
   root.addEventListener("input", event => {
     if (event.target.id === "aqxSearch") {
       query = event.target.value;

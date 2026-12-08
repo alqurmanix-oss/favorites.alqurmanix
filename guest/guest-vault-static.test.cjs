@@ -7,6 +7,7 @@ const read = name => fs.readFileSync(path.join(root, name), "utf8");
 const onboarding = read("onboarding.html");
 const onboardingApp = read("onboarding-app.js");
 const vaultBridge = read("aqx-guest-vault-app.js");
+const dashboardController = read("aqx-dashboard-vault-controller.js");
 const savePage = read("save.html");
 const saveApp = read("save-app.js");
 const recentPage = read("recent.html");
@@ -14,7 +15,7 @@ const recentApp = read("recent-app.js");
 
 for (const [name, source] of [
   ["onboarding.html", onboarding], ["onboarding-app.js", onboardingApp],
-  ["aqx-guest-vault-app.js", vaultBridge], ["save.html", savePage],
+  ["aqx-guest-vault-app.js", vaultBridge], ["aqx-dashboard-vault-controller.js", dashboardController], ["save.html", savePage],
   ["save-app.js", saveApp], ["recent.html", recentPage], ["recent-app.js", recentApp]
 ]) {
   assert.doesNotMatch(source, /aqx-favorites-guest|x-aqx-guest-token|\/guest\/session|SESSION_ONLY_KEY|sessionStorage|guest_token|device_token/i,
@@ -32,6 +33,11 @@ assert.match(vaultBridge, /@scure\/bip39@2\.4\.0/);
 assert.match(vaultBridge, /localStorage\.setItem\(STORAGE_KEY, id\)/);
 assert.doesNotMatch(vaultBridge, /localStorage\.setItem\([^\n]*(phrase|mnemonic|accessKey)/i);
 assert.match(vaultBridge, /AQXTrustedDevice\.withTrustedDevice/);
+assert.match(vaultBridge, /listRememberedDevices/);
+assert.match(vaultBridge, /revokeRememberedDevice/);
+assert.match(dashboardController, /revokeRememberedDevice/);
+assert.match(dashboardController, /GUEST_VAULT_NOT_READY/);
+assert.doesNotMatch(dashboardController, /sessionStorage|x-aqx-guest-token|\/guest\/session/);
 assert.match(saveApp, /favorites\.add\(/);
 assert.match(saveApp, /setStatus\("جارٍ حفظ الصفحة في خزنتك المشفّرة…"/); 
 assert.doesNotMatch(saveApp, /finish\(true, "جارٍ حفظ الصفحة/);

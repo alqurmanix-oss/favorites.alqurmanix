@@ -1,6 +1,6 @@
 # Legacy Guest Favorites → Encrypted Guest Vault migration plan
 
-Status: design only; no production data has been read, changed, or deleted.
+Status: implementation in progress on a draft feature branch; production data has not been changed or deleted.
 
 ## Non-negotiable guest model
 
@@ -11,7 +11,7 @@ Status: design only; no production data has been read, changed, or deleted.
 
 ## Known legacy state
 
-The current legacy pages and browser extension still refer to the retired `aqx-favorites-guest` endpoint, old `/items` routes, and `x-aqx-guest-token`. The endpoint has previously returned `410 SERVICE_RETIRED`. The old onboarding UI also stores legacy token/recovery-key/device flags in browser storage.
+The original legacy onboarding, save, recent, and extension flows referred to the retired `aqx-favorites-guest` endpoint, old `/items` routes, and `x-aqx-guest-token`. The onboarding/save/recent pages have now been migrated on the feature branch to the new Guest Vault SDK. The extension is local-only and no longer uses its old token/device values; those legacy values are left untouched in existing browser storage and are not read or transmitted. The main `guest/index.html` dashboard is still awaiting integration.
 
 These legacy values are not compatible with the encrypted Guest Vault API:
 - A legacy token is not a new vault UUID.
@@ -79,7 +79,7 @@ The existing Guest Vault SDK and crypto format must be used as-is. Do not change
 
 ## Current status
 
-This plan does not claim that legacy server data has been recovered. Existing legacy pages and extension flows remain unmodified except for correcting the extension's status wording from “no session” to “no linked library”. The migration bridge and page integration are not yet implemented.
+This plan does not claim that legacy server data has been recovered. The onboarding, save, and recent pages now use the encrypted Guest Vault flow on the feature branch, and the extension uses local-only saving/export. The main dashboard integration and extension JSON import are still pending.
 
 
 ## Read-only inspection findings — 2026-12-08

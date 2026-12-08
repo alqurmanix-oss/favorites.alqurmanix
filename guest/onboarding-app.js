@@ -23,10 +23,10 @@ import "./aqx-guest-vault-app.js";
     $("keyValue").textContent = credentials.recoveryPhrase;
     $("libraryRef").textContent = "معرّف الخزنة: " + credentials.vaultId;
     $("qr").replaceChildren();
-    const qrUrl = new URL("/guest/onboarding.html", location.origin);
-    qrUrl.hash = new URLSearchParams({ vault: credentials.vaultId, phrase: credentials.recoveryPhrase }).toString();
+    const qrText = "AQXVAULT-RECOVERY\\nVault ID: " + credentials.vaultId +
+      "\\nRecovery phrase: " + credentials.recoveryPhrase;
     if (typeof QRCode === "function") {
-      new QRCode($("qr"), { text: qrUrl.href, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
+      new QRCode($("qr"), { text: qrText, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
     } else {
       $("qr").textContent = "استخدم معرّف الخزنة وعبارة الاسترداد الظاهرين أعلاه.";
     }
@@ -126,11 +126,4 @@ import "./aqx-guest-vault-app.js";
     }
   });
 
-  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
-  if (hash.get("vault") && hash.get("phrase")) {
-    $("vaultIdInput").value = hash.get("vault");
-    $("recoveryPhraseInput").value = hash.get("phrase");
-    history.replaceState(null, "", location.pathname + location.search);
-    openLibrary();
-  }
 })();

@@ -84,25 +84,29 @@ function heart(){
  const el=document.createElement('span');el.className='fly';el.textContent='♥';
  const r=$('save').getBoundingClientRect();el.style.left=(r.left+r.width/2)+'px';el.style.top=r.top+'px';$('saveWrap').appendChild(el);setTimeout(()=>el.remove(),900);
 }
-function save(){
+async function save(){
+ const button=$('save'),status=$('status');
  const url=p.get('url')||'';
- if(!url){$('status').textContent='رابط الصفحة غير صالح';return}
- const target=new URL('/guest/save.html',location.origin);
- target.searchParams.set('url',url);
- target.searchParams.set('title',p.get('title')||'');
- const popup=window.open(target.href,'aqxFavoritesSave','popup=yes,width=420,height=280,resizable=yes,scrollbars=no');
- const status=$('status');
- status.replaceChildren();
- if(!popup){
-  status.textContent='المتصفح حظر النافذة المنبثقة. ';
-  const link=document.createElement('a');
-  link.href=target.href;link.target='_blank';link.rel='noopener';
-  link.textContent='افتح صفحة الحفظ مباشرة';
-  link.style.cssText='color:#6d4bd1;font-weight:800;text-decoration:underline';
-  status.appendChild(link);
-  return;
- }
- status.textContent='تم فتح نافذة AQX لإتمام الحفظ…';
+ let parsed;
+ try{parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol)||parsed.username||parsed.password)throw 0}
+ catch{status.textContent='رابط الصفحة غير صالح';return}
+ parsed.hash='';
+ button.disabled=true;status.textContent='جارٍ حفظ الصفحة في مكتبتك…';
+ try{
+  const token=await unlock();
+  const storage=await requestGuestStorageAccess();
+  if(storage.getItem('aqx_favorites_recovery_key_set_v1')!=='1'||
+     !storage.getItem('aqx_favorites_sync_code_v1')||
+     (storage.getItem('aqx_favorites_device_trusted_v1')!=='1'&&sessionStorage.getItem('aqx_favorites_device_session_only_v1')!=='1')){
+    throw new Error('افتح مكتبتك وأكمل إعدادها أولاً قبل الحفظ.');
+  }
+  const title=(p.get('title')||parsed.hostname).trim().slice(0,180)||parsed.hostname;
+  await api('/items',token,{method:'POST',body:JSON.stringify({url:parsed.toString(),title,item_type:'link'})});
+  heart();status.textContent='تم الحفظ بنجاح في مكتبتك 💜';
+ }catch(error){
+  if(error.message==='FAVORITE_ALREADY_EXISTS'){status.textContent='الصفحة محفوظة بالفعل في مكتبتك 💜';}
+  else status.textContent=error.message||'تعذر حفظ الصفحة. حاول مجددًا.';
+ }finally{button.disabled=false;}
 }
 function safeText(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let renderingRecent=false;

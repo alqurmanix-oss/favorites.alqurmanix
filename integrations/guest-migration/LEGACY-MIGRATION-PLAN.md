@@ -80,3 +80,24 @@ The existing Guest Vault SDK and crypto format must be used as-is. Do not change
 ## Current status
 
 This plan does not claim that legacy server data has been recovered. Existing legacy pages and extension flows remain unmodified except for correcting the extension's status wording from “no session” to “no linked library”. The migration bridge and page integration are not yet implemented.
+
+
+## Read-only inspection findings — 2026-12-08
+
+The target AQX Favorites Supabase project (`xbraxyhqniykvgrtcfkh`) was inspected using read-only project metadata, function-source retrieval, and SELECT queries. No production writes or deployments were performed.
+
+- The deployed `aqx-favorites-guest` Edge Function is ACTIVE at version 31, but its entire handler returns HTTP 410 with `SERVICE_RETIRED`. It contains no token verifier, read route, export route, or database access logic. Its current function configuration reports `verify_jwt=true`.
+- The current project contains no legacy guest-favorites tables or views. The only database objects matching guest/vault names are `private.guest_vaults` and `private.guest_vault_attempts`.
+- Exact read-only counts at inspection time: `private.guest_vaults = 0` and `private.guest_vault_attempts = 0`.
+- The current Guest Vault API is deployed as version 10 and uses encrypted blobs addressed by vault UUID, an access-key hash, ciphertext, nonce, salt, and revision. It does not expose a legacy `/items` export interface.
+
+### Consequence
+
+There is no supported legacy server-side export path visible in this Supabase project, and no legacy guest rows remain in its current database schema. Therefore a migration bridge against this project cannot recover old guest cloud favorites as things stand. Do not build a privileged export endpoint against guessed tables, do not reinterpret old browser tokens as vault credentials, and do not tell users their old cloud favorites are recoverable from this project.
+
+Potential remaining recovery sources are limited to:
+1. browser-local cached/exported data on the user's own device, if it exists and can be safely parsed; or
+2. a separate historical backup/project not yet inspected and explicitly identified by the owner.
+
+The new Guest Vault tables are currently empty in this project; this is an observation at the time of the read-only count, not a promise that future vaults will remain empty.
+

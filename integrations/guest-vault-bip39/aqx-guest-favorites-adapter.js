@@ -102,7 +102,7 @@ export function createGuestFavorites(options) {
       const originalCanonicalUrl = canonicalizeUrl(originalUrl);
       let resultItem;
       let duplicate = false;
-      await mutate(current => {
+      const committed = await mutate(current => {
         const existingIndex = current.items.findIndex(entry => {
           try { return canonicalizeUrl(entry.canonical_url || entry.original_url || entry.url) === canonicalUrl; }
           catch { return false; }
@@ -124,14 +124,14 @@ export function createGuestFavorites(options) {
         else items.push(resultItem);
         return { ...current, items };
       });
-      return { item: resultItem, duplicate, revision };
+      return { item: resultItem, duplicate, revision: committed.revision };
     },
     async remove(idOrUrl) {
       const target = String(idOrUrl || "");
       let canonical = null;
       try { canonical = canonicalizeUrl(target); } catch { /* treat as item id */ }
       let removed = false;
-      await mutate(current => {
+      const committed = await mutate(current => {
         const items = current.items.filter(item => {
           if (item.id === target) return false;
           if (!canonical) return true;
@@ -141,12 +141,12 @@ export function createGuestFavorites(options) {
         removed = items.length !== current.items.length;
         return removed ? { ...current, items } : current;
       });
-      return { removed, revision };
+      return { removed, revision: committed.revision };
     },
     async updateCollections(collections) {
       if (!Array.isArray(collections)) throw new TypeError("INVALID_COLLECTIONS");
-      await mutate(current => ({ ...current, collections: structuredClone(collections) }));
-      return { updated: true, revision };
+      const committed = await mutate(current => ({ ...current, collections: structuredClone(collections) }));
+      return { updated: committed.updated, revision: committed.revision };
     },
     get revision() { return revision; }
   });

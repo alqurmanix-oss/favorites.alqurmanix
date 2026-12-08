@@ -53,6 +53,7 @@ button:disabled{opacity:.55;cursor:wait}.rating-pick{display:flex;direction:ltr;
 <script>
 (()=> {
 const API="https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-community";
+const API_HEADERS={"apikey":"sb_publishable_n9SyjhXYWVPiyl8MDG67Rg_yDN3mcxN"};
 const $=id=>document.getElementById(id);let rating=5;
 let clientId=localStorage.getItem("aqx_community_client_id");
 if(!clientId){clientId=crypto.randomUUID();localStorage.setItem("aqx_community_client_id",clientId)}
@@ -62,7 +63,7 @@ document.querySelectorAll("#ratingPick button").forEach(b=>b.addEventListener("c
 function safeDate(v){try{return new Intl.DateTimeFormat("ar-EG",{dateStyle:"medium"}).format(new Date(v))}catch{return ""}}
 async function load(){
  try{
-  const [summaryRes,reviewsRes]=await Promise.all([fetch(API+"/summary"),fetch(API+"/reviews?limit=50")]);
+  const [summaryRes,reviewsRes]=await Promise.all([fetch(API+"/summary",{headers:API_HEADERS}),fetch(API+"/reviews?limit=50",{headers:API_HEADERS})]);
   if(!summaryRes.ok||!reviewsRes.ok)throw new Error("تعذر جلب التقييمات");
   const summary=await summaryRes.json(),data=await reviewsRes.json();
   $("average").textContent=Number(summary.average||0).toFixed(1)+"/5";
@@ -86,7 +87,7 @@ async function load(){
 $("reviewForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("submit");btn.disabled=true;$("formStatus").textContent="جارٍ إرسال تقييمك…";
  try{
-  const res=await fetch(API+"/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({client_id:clientId,rating,display_name:$("displayName").value,review_text:$("reviewText").value})});
+  const res=await fetch(API+"/reviews",{method:"POST",headers:{...API_HEADERS,"Content-Type":"application/json"},body:JSON.stringify({client_id:clientId,rating,display_name:$("displayName").value,review_text:$("reviewText").value})});
   const data=await res.json().catch(()=>({}));
   if(!res.ok)throw new Error(data.message||(res.status===429?"يمكنك تحديث تقييمك مرة كل ساعة.":"تعذر إرسال التقييم."));
   $("formStatus").textContent="تم استلام تقييمك بنجاح.";

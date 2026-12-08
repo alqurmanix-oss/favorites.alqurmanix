@@ -15,6 +15,9 @@ const recentPage = read("recent.html");
 const recentApp = read("recent-app.js");
 const embedPage = read("embed.html");
 const embedApp = read("embed-app.js");
+const dashboardPage = read("index.html");
+const dashboardApp = read("aqx-dashboard-app.js");
+const dashboardEntry = read("aqx-dashboard-entry.js");
 
 for (const [name, source] of [
   ["onboarding.html", onboarding], ["onboarding-app.js", onboardingApp],
@@ -22,6 +25,8 @@ for (const [name, source] of [
   ["aqx-dashboard-runtime.js", dashboardRuntime], ["save.html", savePage],
   ["save-app.js", saveApp], ["recent.html", recentPage], ["recent-app.js", recentApp],
   ["embed.html", embedPage], ["embed-app.js", embedApp]
+  ["index.html", dashboardPage], ["aqx-dashboard-app.js", dashboardApp],
+  ["aqx-dashboard-entry.js", dashboardEntry]
 ]) {
   assert.doesNotMatch(source, /aqx-favorites-guest|x-aqx-guest-token|\/guest\/session|SESSION_ONLY_KEY|sessionStorage|guest_token|device_token/i,
     name + " must not reintroduce guest sessions or legacy bearer tokens");
@@ -61,5 +66,17 @@ assert.match(embedApp, /app\.currentVaultId\(\)/);
 assert.match(embedApp, /favorites\.list\(\)/);
 assert.match(embedApp, /aqx-favorites-parent-open/);
 assert.match(embedApp, /aqx-favorites-tamper/);
+
+assert.match(dashboardPage, /aqx-dashboard-entry\.js/);
+assert.match(dashboardPage, /aqx-guest-vault-sdk\.js/);
+assert.match(dashboardPage, /aqx-trusted-device\.js/);
+assert.doesNotMatch(dashboardPage, /AQXGuestVault|x-aqx-guest-token|\/guest\/session|sessionStorage|adsbygoogle|googlesyndication|doubleclick/i);
+assert.match(dashboardEntry, /mountAqxDashboard\(\)/);
+assert.match(dashboardEntry, /aqx-guest-vault-app\.js/);
+assert.match(dashboardApp, /runtime\.start\(\)/);
+assert.match(dashboardApp, /runtime\.importBatch/);
+assert.match(dashboardApp, /runtime\.updateCollections/);
+assert.match(dashboardApp, /permanent-delete/);
+assert.doesNotMatch(dashboardApp, /sessionStorage|x-aqx-guest-token|\/guest\/session/i);
 
 console.log("PASS: guest web pages and dashboard runtime use vault UUID + 24-word recovery, trusted-device key storage, and no guest sessions/tokens");

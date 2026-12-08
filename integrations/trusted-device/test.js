@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const trusted = require("./aqx-trusted-device.js");
 
-assert.equal(trusted.version, "1.0.0-preview");
+assert.equal(trusted.version, "1.1.0-preview");
 assert.equal(trusted.defaultTtlMs, 30 * 24 * 60 * 60 * 1000);
 assert.equal(typeof trusted.saveTrustedDevice, "function");
 assert.equal(typeof trusted.restoreTrustedDevice, "function");

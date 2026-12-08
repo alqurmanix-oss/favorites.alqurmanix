@@ -47,6 +47,7 @@ export function createGuestFavorites(options) {
   let payload = null;
   let revision = Number.isSafeInteger(opts.revision) && opts.revision > 0 ? opts.revision : null;
   let loading = null;
+  let writeQueue = Promise.resolve();
 
   async function ensureLoaded() {
     if (payload) return;
@@ -62,9 +63,8 @@ export function createGuestFavorites(options) {
   }
 
   async function commit(nextPayload) {
-    await ensureLoaded();
     const result = await vault.updateVault(vaultId, recoveryPhrase, nextPayload, revision);
-    if (!result || result.updated !== true || !Number.isSafeInteger(Number(result.revision))) {
+    if (!result || result.updated !== true || !Number.isSafeInteger(Number(result.revision)) || Number(result.revision) <= revision) {
       throw new Error("GUEST_VAULT_UPDATE_FAILED");
     }
     payload = nextPayload;
@@ -72,56 +72,80 @@ export function createGuestFavorites(options) {
     return { updated: true, revision };
   }
 
+  function mutate(mutator) {
+    const operation = writeQueue.then(async () => {
+      await ensureLoaded();
+      const nextPayload = await mutator(payload);
+      if (nextPayload === payload) return { updated: false, revision };
+      return commit(nextPayload);
+    });
+    writeQueue = operation.catch(() => {});
+    return operation;
+  }
+
   return Object.freeze({
     vaultId,
     async list() {
+      await writeQueue;
       await ensureLoaded();
       return payload.items.slice().sort((a, b) => String(b.saved_at || "").localeCompare(String(a.saved_at || "")));
     },
     async snapshot() {
+      await writeQueue;
       await ensureLoaded();
       return { payload: structuredClone(payload), revision };
     },
     async add(item) {
-      await ensureLoaded();
       if (!item || typeof item !== "object" || Array.isArray(item)) throw new TypeError("INVALID_FAVORITE_ITEM");
-      const originalUrl = String(item.original_url || item.url || "");
+      const originalUrl = String(item.original_url || item.url || item.canonical_url || "");
       const canonicalUrl = canonicalizeUrl(item.canonical_url || originalUrl);
-      const now = new Date().toISOString();
-      const existingIndex = payload.items.findIndex(entry => {
-        try { return canonicalizeUrl(entry.canonical_url || entry.original_url || entry.url) === canonicalUrl; }
-        catch { return false; }
+      const originalCanonicalUrl = canonicalizeUrl(originalUrl);
+      let resultItem;
+      let duplicate = false;
+      await mutate(current => {
+        const existingIndex = current.items.findIndex(entry => {
+          try { return canonicalizeUrl(entry.canonical_url || entry.original_url || entry.url) === canonicalUrl; }
+          catch { return false; }
+        });
+        const previous = existingIndex >= 0 ? current.items[existingIndex] : null;
+        const now = new Date().toISOString();
+        resultItem = {
+          ...item,
+          id: previous?.id || String(item.id || crypto.randomUUID()),
+          original_url: originalCanonicalUrl,
+          canonical_url: canonicalUrl,
+          title: String(item.title || new URL(originalCanonicalUrl).hostname).slice(0, 500),
+          saved_at: previous?.saved_at || item.saved_at || now,
+          updated_at: now
+        };
+        duplicate = existingIndex >= 0;
+        const items = current.items.slice();
+        if (existingIndex >= 0) items[existingIndex] = resultItem;
+        else items.push(resultItem);
+        return { ...current, items };
       });
-      const previous = existingIndex >= 0 ? payload.items[existingIndex] : null;
-      const nextItem = {
-        ...item,
-        id: previous?.id || String(item.id || crypto.randomUUID()),
-        original_url: canonicalizeUrl(originalUrl),
-        canonical_url: canonicalUrl,
-        title: String(item.title || new URL(originalUrl).hostname).slice(0, 500),
-        saved_at: previous?.saved_at || item.saved_at || now,
-        updated_at: now
-      };
-      const items = payload.items.slice();
-      if (existingIndex >= 0) items[existingIndex] = nextItem;
-      else items.push(nextItem);
-      await commit({ ...payload, items });
-      return { item: nextItem, duplicate: existingIndex >= 0, revision };
+      return { item: resultItem, duplicate, revision };
     },
     async remove(idOrUrl) {
-      await ensureLoaded();
       const target = String(idOrUrl || "");
       let canonical = null;
       try { canonical = canonicalizeUrl(target); } catch { /* treat as item id */ }
-      const items = payload.items.filter(item => item.id !== target && !(canonical && canonicalizeUrl(item.canonical_url || item.original_url) === canonical));
-      if (items.length === payload.items.length) return { removed: false, revision };
-      await commit({ ...payload, items });
-      return { removed: true, revision };
+      let removed = false;
+      await mutate(current => {
+        const items = current.items.filter(item => {
+          if (item.id === target) return false;
+          if (!canonical) return true;
+          try { return canonicalizeUrl(item.canonical_url || item.original_url || item.url) !== canonical; }
+          catch { return true; }
+        });
+        removed = items.length !== current.items.length;
+        return removed ? { ...current, items } : current;
+      });
+      return { removed, revision };
     },
     async updateCollections(collections) {
-      await ensureLoaded();
       if (!Array.isArray(collections)) throw new TypeError("INVALID_COLLECTIONS");
-      await commit({ ...payload, collections: structuredClone(collections) });
+      await mutate(current => ({ ...current, collections: structuredClone(collections) }));
       return { updated: true, revision };
     },
     get revision() { return revision; }

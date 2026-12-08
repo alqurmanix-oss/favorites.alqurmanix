@@ -27,19 +27,30 @@ await AQXTrustedDevice.saveTrustedDevice({
   label: "هاتف المستخدم"
 });
 
-// On a later visit:
+// On a later visit, use the callback to keep the recovered phrase in memory
+// while creating/using the favorites adapter. Do not persist the callback phrase:
 const devices = await AQXTrustedDevice.listTrustedDevices();
+const result = await AQXTrustedDevice.withTrustedDevice({
+  vaultId: devices[0].vaultId,
+  bip39,
+  run: async ({ vaultId, recoveryPhrase }) => {
+    const favorites = createGuestFavorites({ vault, vaultId, recoveryPhrase });
+    return favorites.list();
+  }
+});
+
+// A one-time restore helper is also available:
 const restored = await AQXTrustedDevice.restoreTrustedDevice({
   vaultId: devices[0].vaultId,
   bip39,
-  vault // the SDK instance above
+  vault
 });
 
 // Forget this device for this vault:
 await AQXTrustedDevice.revokeTrustedDevice({ vaultId: devices[0].vaultId });
 ```
 
-`vault` is the SDK instance returned by `AQXGuestVault.create(...)`; it exposes `restoreVault(vaultId, recoveryPhrase)`. The helper reconstructs the phrase in memory from the encrypted entropy and passes it to the SDK. It does not alter the Guest Vault encryption/KDF format.
+`vault` is the SDK instance returned by `AQXGuestVault.create(...)`; it exposes `restoreVault(vaultId, recoveryPhrase)`. The helper reconstructs the phrase in memory from the encrypted entropy. `withTrustedDevice` passes it only to the supplied callback so an app can create/use its in-memory favorites adapter; the phrase must not be persisted or logged. `restoreTrustedDevice` is the convenience wrapper for a one-time SDK restore. Neither method alters the Guest Vault encryption/KDF format.
 
 ## Recovery requirements
 

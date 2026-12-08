@@ -19,8 +19,8 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
   // application loader so the harness cannot create legacy guest sessions.
   const dashboardDom = html
     .replace(/<meta[^>]+http-equiv=["']Content-Security-Policy["'][^>]*>/i, "")
-    .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, "")
-    .replace(/<script\\b[^>]*\\/>/gi, "");
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<script\b[^>]*\/>/gi, "");
 
   await build({
     entryPoints: [runtimePath],

@@ -1,0 +1,39 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const root = __dirname;
+const read = name => fs.readFileSync(path.join(root, name), "utf8");
+
+const onboarding = read("onboarding.html");
+const onboardingApp = read("onboarding-app.js");
+const vaultBridge = read("aqx-guest-vault-app.js");
+const savePage = read("save.html");
+const saveApp = read("save-app.js");
+const recentPage = read("recent.html");
+const recentApp = read("recent-app.js");
+
+for (const [name, source] of [
+  ["onboarding.html", onboarding], ["onboarding-app.js", onboardingApp],
+  ["aqx-guest-vault-app.js", vaultBridge], ["save.html", savePage],
+  ["save-app.js", saveApp], ["recent.html", recentPage], ["recent-app.js", recentApp]
+]) {
+  assert.doesNotMatch(source, /aqx-favorites-guest|x-aqx-guest-token|\/guest\/session|SESSION_ONLY_KEY|sessionStorage|guest_token|device_token/i,
+    name + " must not reintroduce guest sessions or legacy bearer tokens");
+}
+
+assert.match(onboarding, /id="vaultIdInput"/);
+assert.match(onboarding, /id="recoveryPhraseInput"/);
+assert.match(onboarding, /aqx-guest-vault-sdk\.js/);
+assert.match(onboarding, /aqx-trusted-device\.js/);
+assert.match(onboardingApp, /createVault\(\)/);
+assert.match(onboardingApp, /rememberDevice\(/);
+assert.match(onboardingApp, /recoveryPhrase/);
+assert.match(vaultBridge, /@scure\/bip39@2\.4\.0/);
+assert.match(vaultBridge, /localStorage\.setItem\(STORAGE_KEY, id\)/);
+assert.doesNotMatch(vaultBridge, /localStorage\.setItem\([^\n]*(phrase|mnemonic|accessKey)/i);
+assert.match(vaultBridge, /AQXTrustedDevice\.withTrustedDevice/);
+assert.match(saveApp, /favorites\.add\(/);
+assert.match(recentApp, /favorites\.list\(/);
+assert.doesNotMatch(savePage + recentPage, /aqx-favorites-guest|x-aqx-guest-token/);
+
+console.log("PASS: guest web pages use vault UUID + 24-word recovery, trusted-device key storage, and no guest sessions/tokens");

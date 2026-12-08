@@ -126,6 +126,68 @@ export function createGuestFavorites(options) {
       });
       return { item: resultItem, duplicate, revision: committed.revision };
     },
+    async update(idOrUrl, changes) {
+      const target = String(idOrUrl || "");
+      if (!changes || typeof changes !== "object" || Array.isArray(changes)) throw new TypeError("INVALID_FAVORITE_PATCH");
+      let canonicalTarget = null;
+      try { canonicalTarget = canonicalizeUrl(target); } catch { /* target is an item ID */ }
+      let updatedItem = null;
+      const committed = await mutate(current => {
+        const index = current.items.findIndex(item => {
+          if (String(item.id) === target) return true;
+          if (!canonicalTarget) return false;
+          try { return canonicalizeUrl(item.canonical_url || item.original_url || item.url) === canonicalTarget; }
+          catch { return false; }
+        });
+        if (index < 0) return current;
+        const previous = current.items[index];
+        const merged = { ...previous, ...changes, id: previous.id, saved_at: previous.saved_at || changes.saved_at || new Date().toISOString(), updated_at: new Date().toISOString() };
+        const nextOriginal = changes.original_url || changes.url || merged.original_url || merged.canonical_url;
+        const nextCanonical = changes.canonical_url || nextOriginal;
+        merged.original_url = canonicalizeUrl(String(nextOriginal));
+        merged.canonical_url = canonicalizeUrl(String(nextCanonical));
+        merged.title = String(merged.title || new URL(merged.original_url).hostname).slice(0, 500);
+        updatedItem = merged;
+        const items = current.items.slice();
+        items[index] = merged;
+        return { ...current, items };
+      });
+      return { updated: !!updatedItem, item: updatedItem, revision: committed.revision };
+    },
+    async importBatch(entries) {
+      if (!Array.isArray(entries)) throw new TypeError("INVALID_IMPORT_BATCH");
+      if (entries.length > 1000) throw new RangeError("IMPORT_BATCH_TOO_LARGE");
+      let imported = 0, duplicates = 0, rejected = 0;
+      const committed = await mutate(current => {
+        const items = current.items.slice();
+        const seen = new Set();
+        for (const entry of entries) {
+          if (!entry || typeof entry !== "object" || Array.isArray(entry)) { rejected++; continue; }
+          try {
+            const originalUrl = canonicalizeUrl(String(entry.original_url || entry.url || entry.canonical_url || ""));
+            const canonicalUrl = canonicalizeUrl(String(entry.canonical_url || originalUrl));
+            if (seen.has(canonicalUrl) || items.some(existing => {
+              try { return canonicalizeUrl(existing.canonical_url || existing.original_url || existing.url) === canonicalUrl; }
+              catch { return false; }
+            })) { duplicates++; continue; }
+            seen.add(canonicalUrl);
+            const now = new Date().toISOString();
+            items.push({
+              ...entry,
+              id: String(entry.id || crypto.randomUUID()),
+              original_url: originalUrl,
+              canonical_url: canonicalUrl,
+              title: String(entry.title || new URL(originalUrl).hostname).slice(0, 500),
+              saved_at: entry.saved_at || entry.created_at || now,
+              updated_at: now
+            });
+            imported++;
+          } catch { rejected++; }
+        }
+        return imported ? { ...current, items } : current;
+      });
+      return { imported, duplicates, rejected, revision: committed.revision };
+    },
     async remove(idOrUrl) {
       const target = String(idOrUrl || "");
       let canonical = null;

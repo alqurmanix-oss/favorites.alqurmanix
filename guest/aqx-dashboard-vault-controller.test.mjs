@@ -93,3 +93,44 @@ test("expired remembered device requests recovery and never falls back to legacy
   assert.equal(recovery.reason, "TRUSTED_DEVICE_EXPIRED");
   assert.equal(controller.ready, false);
 });
+
+
+test("trusted-device management is local and revoking the active device closes the dashboard adapter", async () => {
+  const favorites = fakeFavorites();
+  const revoked = [];
+  const controller = createAqxDashboardVaultController({
+    vaultApp: {
+      currentVaultId: () => "vault-1",
+      withRememberedVault: async (id, run) => run({ vaultId: id, favorites }),
+      listRememberedDevices: async () => [{ vaultId: "vault-1", label: "This device" }],
+      revokeRememberedDevice: async id => { revoked.push(id); return { revoked: true, vaultId: id }; }
+    }
+  });
+  await controller.start();
+  const devices = await controller.listRememberedDevices();
+  assert.equal(devices.length, 1);
+  const result = await controller.revokeRememberedDevice();
+  assert.equal(result.revoked, true);
+  assert.deepEqual(revoked, ["vault-1"]);
+  assert.equal(controller.ready, false);
+  assert.equal(controller.vaultId, "");
+  await assert.rejects(() => controller.load(), /GUEST_VAULT_NOT_READY/);
+});
+
+test("revoking another remembered device leaves the active vault open", async () => {
+  const favorites = fakeFavorites();
+  const revoked = [];
+  const controller = createAqxDashboardVaultController({
+    vaultApp: {
+      currentVaultId: () => "vault-1",
+      withRememberedVault: async (id, run) => run({ vaultId: id, favorites }),
+      listRememberedDevices: async () => [],
+      revokeRememberedDevice: async id => { revoked.push(id); return { revoked: true, vaultId: id }; }
+    }
+  });
+  await controller.start();
+  await controller.revokeRememberedDevice("vault-2");
+  assert.deepEqual(revoked, ["vault-2"]);
+  assert.equal(controller.ready, true);
+  assert.equal(controller.vaultId, "vault-1");
+});

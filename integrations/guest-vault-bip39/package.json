@@ -1,0 +1,11 @@
+{
+  "name": "aqx-guest-vault-bip39-integration",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@scure/bip39": "2.4.0"
+  }
+}

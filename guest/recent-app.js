@@ -42,7 +42,7 @@ import "./aqx-guest-vault-app.js";
         placement.setAttribute("data-width", "300");
         placement.setAttribute("data-height", "250");
         placement.setAttribute("data-domain", "//data527.click");
-        placement.setAttribute("data-adquery", "/9be403d6a3ed12575095/5aadafa7f9/?placementName=mofadela");
+        placement.setAttribute("data-affquery", "/9be403d6a3ed12575095/5aadafa7f9/?placementName=mofadela");
         slot.appendChild(placement);
         box.appendChild(slot);
         const adScript = document.createElement("script");

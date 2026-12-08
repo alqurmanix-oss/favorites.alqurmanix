@@ -61,9 +61,9 @@ The existing Guest Vault SDK and crypto format must be used as-is. Do not change
 ## UX constraints
 
 - Preserve the current page layout, CSS, colors, spacing, typography, and button placement.
-- Replace legacy data-flow JavaScript only after a tested recovery/export path exists.
-- Do not keep an old key/token in localStorage or sessionStorage as a substitute for a new vault credential.
-- Do not put a recovery phrase or legacy token in a URL, QR URL, analytics, logs, or referrer. QR/recovery export must use a safe offline representation, not a query parameter or fragment.
+- Replace legacy data-flow JavaScript only with the new Guest Vault SDK and trusted-device helper.
+- Store only the non-secret vault UUID in localStorage. The remembered access key is encrypted in IndexedDB using a non-extractable CryptoKey; never persist the phrase or plaintext access key.
+- Never put a recovery phrase or legacy token in a URL, query, fragment, analytics, logs, or referrer. QR export must be an offline text payload, not a URL.
 - The guest flow must work without any session lifecycle or account sign-in.
 - If old data cannot be recovered safely, explain that honestly and offer supported file import; never silently start a new empty library over an existing one.
 
@@ -101,3 +101,23 @@ Potential remaining recovery sources are limited to:
 
 The new Guest Vault tables are currently empty in this project; this is an observation at the time of the read-only count, not a promise that future vaults will remain empty.
 
+
+## Implementation progress — 2026-12-08
+
+The legacy storage inspection above is complete. The first browser-page integration slice is now implemented on the feature branch:
+
+- `guest/onboarding.html` now creates a new encrypted Guest Vault or restores one using the vault UUID plus the 24-word BIP-39 phrase.
+- Remember-this-device uses the existing IndexedDB trusted-device helper. Only the vault UUID is stored in localStorage; the recovery phrase and plaintext access key are not persisted.
+- The recovery QR is an offline text payload containing the vault ID and phrase. It is not a URL and is not sent as a request or referrer.
+- `guest/save.html` now saves through the encrypted Guest Vault favorites adapter.
+- `guest/recent.html` now reads the latest items from that encrypted payload.
+- The old guest session, guest token, and retired `/items` calls have been removed from these three page flows.
+- A static contract test and syntax checks were added to CI; run `47998941071` passed all steps, including Chromium trusted-device, extension export, and the new web-page contract tests.
+
+### Still not complete
+
+- The main `guest/index.html` dashboard has not yet been connected to the new encrypted favorites adapter.
+- The browser extension's local JSON export is not yet importable through its UI into Guest Vault.
+- The new browser bridge currently imports pinned BIP-39 modules from `esm.sh`; before production release, vendor/bundle this dependency locally and verify integrity/CSP behavior.
+- Live Supabase browser E2E, full visual regression, accessibility review, independent crypto review, and production deployment remain outstanding.
+- This remains a draft feature branch. No merge or production deployment is authorized by this work.

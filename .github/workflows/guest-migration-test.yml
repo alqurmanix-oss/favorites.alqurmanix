@@ -7,6 +7,7 @@ on:
       - "integrations/trusted-device/**"
       - "integrations/guest-vault-bip39/**"
       - "browser-extension/**"
+      - "guest/**"
       - ".github/workflows/guest-migration-test.yml"
   push:
     branches:
@@ -63,3 +64,11 @@ jobs:
           node --check browser-extension/background.js
           node --check browser-extension/popup.js
           node browser-extension/background.test.js
+
+      - name: Syntax check sessionless guest web modules
+        run: |
+          for file in guest/aqx-guest-vault-app.js guest/onboarding-app.js guest/save-app.js guest/recent-app.js; do
+            node --input-type=module --check < "$file"
+          done
+      - name: Test guest web sessionless contract
+        run: node guest/guest-vault-static.test.cjs

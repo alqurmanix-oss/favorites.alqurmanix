@@ -6,7 +6,7 @@ This document records the safe integration sequence. It does not change any HTML
 - `guest/onboarding.html` uses the retired `aqx-favorites-guest` API and routes such as `/guest/session`, `/guest/recovery-key`, and `/guest/device/trust`.
 - `guest/save.html` sends `x-aqx-guest-token` to the retired `/items` route.
 - `guest/recent.html` reads the retired `/items` route and expects legacy item records.
-- These values are not compatible with the encrypted Guest Vault API.
+- These values are not compatible with the encrypted Guest Vault API. The old onboarding flow also contains guest-session and device-token concepts; those are legacy-only and must be removed, not recreated.
 
 ## New SDK contract
 Use the existing `AQXGuestVault` SDK with a vetted BIP-39 adapter:
@@ -38,6 +38,7 @@ Use the existing `AQXGuestVault` SDK with a vetted BIP-39 adapter:
 - Map the current create/recovery controls to the SDK create/restore lifecycle without changing their visual layout.
 - Map save/recent data to the encrypted payload structure; do not keep using legacy guest `/items` endpoints.
 - Existing legacy guest tokens must not be silently treated as new vault IDs or recovery phrases.
+- Never recreate guest sessions, guest login tokens, or server-issued guest device tokens.
 - Existing legacy libraries need an explicit migration/compatibility plan; do not overwrite or delete them.
 
 ## Release gates before editing existing guest page scripts

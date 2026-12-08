@@ -112,9 +112,17 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
       const settingsRendered = document.getElementById("contentArea").textContent.includes("استيراد وتصدير");
       if (!document.querySelector('[data-command="export-html"]')) throw new Error('EXPORT_BUTTON_MISSING');
       document.querySelector('[data-command="export-html"]').click();
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(['<a href="https://import.example/path">Imported bookmark</a>'], "bookmarks.html", { type: "text/html" }));
+      const importInput = document.getElementById("aqxImportFile");
+      importInput.files = transfer.files;
+      importInput.dispatchEvent(new Event("change", { bubbles: true }));
+      await new Promise(resolve => setTimeout(resolve, 30));
+      const imported = app.snapshot.items.some(item => item.url === "https://import.example/path");
       const collectionNav = document.querySelector('[data-view="collections"]');
       collectionNav.click();
       return {
+        imported,
         collectionCreated,
         permanentDelete,
         ready: app.runtime.ready, addRendered, edited, searchEmpty, archived,
@@ -133,6 +141,7 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
     assert.equal(result.itemCount, 0);
     assert.equal(result.permanentDelete, true);
     assert.equal(result.collectionCreated, true);
+    assert.equal(result.imported, true);
     assert.equal(result.collectionNavPresent, true);
   } finally {
     await browser.close();

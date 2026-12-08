@@ -69,6 +69,7 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
       if (!first) throw new Error("ADD_FAILED runtimeReady=" + app.runtime.ready + " modal=" + document.getElementById("modalBackdrop").className + " toast=" + document.getElementById("toast")?.textContent + " items=" + JSON.stringify(app.snapshot.items));
       const addRendered = document.getElementById("contentArea").textContent.includes("AQX dashboard test");
 
+      if (!document.querySelector('[data-action="edit"][data-id="' + first.id + '"]')) throw new Error('EDIT_BUTTON_MISSING');
       document.querySelector('[data-action="edit"][data-id="' + first.id + '"]').click();
       document.getElementById("itemTitle").value = "AQX edited test";
       document.getElementById("itemForm").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
@@ -82,9 +83,11 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
       search.value = "";
       search.dispatchEvent(new Event("input", { bubbles: true }));
 
+      if (!document.querySelector('[data-action="archive"][data-id="' + first.id + '"]')) throw new Error('ARCHIVE_BUTTON_MISSING view=' + document.querySelector('#contentArea').textContent);
       document.querySelector('[data-action="archive"][data-id="' + first.id + '"]').click();
       await new Promise(resolve => setTimeout(resolve, 0));
       const archived = app.snapshot.items[0]?.archived;
+      if (!document.querySelector('[data-view="archived"]')) throw new Error('ARCHIVED_NAV_MISSING');
       document.querySelector('[data-view="archived"]').click();
       const archivedView = document.getElementById("contentArea").textContent.includes("AQX edited test");
       document.querySelector('[data-action="archive"][data-id="' + first.id + '"]').click();
@@ -93,12 +96,15 @@ test("real AQX dashboard markup runs through sessionless Guest Vault runtime", a
       await app.runtime.archive(first.id, true);
       await new Promise(resolve => setTimeout(resolve, 0));
       document.querySelector('[data-view="archived"]').click();
+      if (!document.querySelector('[data-action="permanent-delete"][data-id="' + first.id + '"]')) throw new Error('PERMANENT_DELETE_BUTTON_MISSING content=' + document.querySelector('#contentArea').innerHTML);
       document.querySelector('[data-action="permanent-delete"][data-id="' + first.id + '"]').click();
       await new Promise(resolve => setTimeout(resolve, 0));
       const permanentDelete = app.snapshot.items.length === 0;
 
+      if (!document.querySelector('[data-view="settings"]')) throw new Error('SETTINGS_NAV_MISSING');
       document.querySelector('[data-view="settings"]').click();
       const settingsRendered = document.getElementById("contentArea").textContent.includes("استيراد وتصدير");
+      if (!document.querySelector('[data-command="export-html"]')) throw new Error('EXPORT_BUTTON_MISSING');
       document.querySelector('[data-command="export-html"]').click();
       const collectionNav = document.querySelector('[data-view="collections"]');
       collectionNav.click();

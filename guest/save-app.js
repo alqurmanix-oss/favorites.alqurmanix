@@ -6,8 +6,11 @@ import "./aqx-guest-vault-app.js";
   const status = document.getElementById("status");
   const spinner = document.getElementById("spinner");
   const actions = document.getElementById("actions");
-  function finish(ok, message) {
+  function setStatus(message) {
     status.textContent = message;
+  }
+  function finish(ok, message) {
+    setStatus(message);
     spinner.hidden = true;
     if (ok) { setTimeout(() => window.close(), 1100); return; }
     const b = document.createElement("button");
@@ -29,7 +32,7 @@ import "./aqx-guest-vault-app.js";
       location.replace("/guest/onboarding.html?return=" + encodeURIComponent(returnTo));
       return;
     }
-    finish(true, "جارٍ حفظ الصفحة في خزنتك المشفّرة…");
+    setStatus("جارٍ حفظ الصفحة في خزنتك المشفّرة…");
     spinner.hidden = false;
     try {
       const result = await window.AQXGuestVaultApp.withRememberedVault(vaultId, async ({ favorites }) =>

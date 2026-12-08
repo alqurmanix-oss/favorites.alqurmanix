@@ -196,7 +196,7 @@
 
   root.AQXTrustedDevice = Object.freeze({
     saveTrustedDevice, restoreTrustedDevice, listTrustedDevices, revokeTrustedDevice,
-    version: "1.0.0-preview", defaultTtlMs: DEFAULT_TTL_MS
+    version: "1.1.0-preview", defaultTtlMs: DEFAULT_TTL_MS
   });
   if (typeof module !== "undefined" && module.exports) module.exports = root.AQXTrustedDevice;
 })(typeof globalThis !== "undefined" ? globalThis : this);

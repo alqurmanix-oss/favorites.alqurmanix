@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { mkdtemp, rm } from "node:fs/promises";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 
@@ -10,7 +12,8 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
   const htmlPath = resolve(root, "guest/index.html");
   const runtimePath = resolve(root, "guest/aqx-dashboard-runtime.js");
   const html = await readFile(htmlPath, "utf8");
-  const bundlePath = resolve(process.cwd(), ".dashboard-runtime.browser-test.js");
+  const tempDir = await mkdtemp(resolve(tmpdir(), "aqx-dashboard-browser-"));
+  const bundlePath = resolve(tempDir, "dashboard-runtime.js");
 
   // Keep the real dashboard markup and styles, but omit the protected legacy
   // application loader so the harness cannot create legacy guest sessions.
@@ -124,5 +127,6 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
     assert.equal(result.vaultId, "browser-harness-vault");
   } finally {
     await browser.close();
+    await rm(tempDir, { recursive: true, force: true });
   }
 });

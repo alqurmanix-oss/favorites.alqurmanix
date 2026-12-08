@@ -354,7 +354,6 @@ export function mountAqxDashboard(options = {}) {
       nextSearch?.focus();
       if (cursor !== null && cursor !== undefined) nextSearch?.setSelectionRange(cursor, cursor);
     }
-    }
   });
   root.addEventListener("click", event => {
     if (event.target.closest?.("#openPalette")) {

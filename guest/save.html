@@ -23,52 +23,8 @@ small{display:block;color:#8b8497;margin-top:12px;font-size:11px}
 <div id="actions"></div>
 <small>يمكنك إغلاق هذه النافذة بعد اكتمال العملية.</small>
 </main>
-<script>
-(()=>{'use strict';
-try{window.opener=null}catch{}
-const API='https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-guest',API_KEY='sb_publishable_n9SyjhXYWVPiyl8MDG67Rg_yDN3mcxN';
-const TOKEN_KEY='aqx_favorites_guest_token_v1';
-const SYNC_CODE_KEY='aqx_favorites_sync_code_v1';
-const RECOVERY_SET_KEY='aqx_favorites_recovery_key_set_v1';
-const DEVICE_TRUSTED_KEY='aqx_favorites_device_trusted_v1';
-const SESSION_ONLY_KEY='aqx_favorites_device_session_only_v1';
-const q=new URLSearchParams(location.search);
-const status=document.getElementById('status');
-const spinner=document.getElementById('spinner');
-const actions=document.getElementById('actions');
-function finish(ok,message){
- status.textContent=message;spinner.hidden=true;
- if(ok){setTimeout(()=>window.close(),1100);return}
- const b=document.createElement('button');b.type='button';b.textContent='إغلاق';b.addEventListener('click',()=>window.close());actions.appendChild(b);
-}
-async function api(path,token,options={}){
- const response=await fetch(API+path,{...options,headers:{'Content-Type':'application/json','apikey':API_KEY,'x-aqx-guest-token':token,...(options.headers||{})},cache:'no-store'});
- const body=await response.json().catch(()=>({}));
- if(!response.ok){if(response.status===429){const retry=Number(response.headers.get('Retry-After')||body.retry_after_seconds||0);throw new Error(retry>0?'تم تجاوز حد الطلبات مؤقتاً. حاول مجدداً بعد '+retry+' ثانية.':'تم تجاوز حد الطلبات مؤقتاً. حاول بعد قليل.')}throw new Error(body.error||'تعذر الاتصال بمكتبة AQX')}
- return body;
-}
-async function run(){
- let url,title;
- try{url=new URL(q.get('url')||'');if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw 0}
- catch{throw new Error('رابط الصفحة غير صالح.')}
- url.hash='';
- title=(q.get('title')||url.hostname).trim().slice(0,180)||url.hostname;
- let token=localStorage.getItem(TOKEN_KEY)||'';
- if(token.length<8||token.length>256||localStorage.getItem(RECOVERY_SET_KEY)!=='1'||!localStorage.getItem(SYNC_CODE_KEY)||(localStorage.getItem(DEVICE_TRUSTED_KEY)!=='1'&&sessionStorage.getItem(SESSION_ONLY_KEY)!=='1')){
-  const returnTo=location.pathname+location.search+location.hash;
-  location.replace('/guest/onboarding.html?return='+encodeURIComponent(returnTo));
-  return;
- }
- try{
-  await api('/items',token,{method:'POST',body:JSON.stringify({url:url.toString(),title,item_type:'link'})});
-  finish(true,'تم حفظ الصفحة بنجاح في مكتبتك 💜');
- }catch(error){
-  if(error.message==='FAVORITE_ALREADY_EXISTS')finish(true,'الصفحة محفوظة بالفعل في مكتبتك 💜');
-  else throw error;
- }
-}
-run().catch(error=>finish(false,error.message||'تعذر حفظ الصفحة.'));
-})();
-</script>
+<script src="../integrations/guest-vault-bip39/aqx-guest-vault-sdk.js"></script>
+<script src="../integrations/trusted-device/aqx-trusted-device.js"></script>
+<script type="module" src="save-app.js"></script>
 </body>
 </html>

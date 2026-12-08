@@ -34,7 +34,7 @@ button:disabled{opacity:.55;cursor:wait}.rating-pick{display:flex;direction:ltr;
 <h1>مجتمع المفضلة</h1>
 <p class="sub">آراء وتجارب مستخدمي AQX Favorites — شاركنا تقييمك وساعد الآخرين على التعرف على الخدمة.</p>
 <section class="summary" aria-live="polite">
-<div><small>متوسط التقييم العام للمفضلة</small><div class="avg" id="average">—</div><div class="stars" id="averageStars">☆☆☆☆☆</div><div class="count" id="count">جارٍ تحميل التقييمات…</div></div>
+<div><small>متوسط التقييم العام للمفضلة</small><div class="avg" id="average">—</div><div class="stars" id="averageStars">☆☆☆☆☆</div><div class="count" id="count">جارٍ تحميل التقييمات…</div><div role="progressbar" aria-label="متوسط التقييم العام" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" style="height:12px;border-radius:20px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:13px"><div id="averageBar" style="height:100%;width:0;background:#f9d76b;border-radius:20px;transition:width .35s"></div></div></div>
 <div aria-hidden="true" style="font-size:42px">★</div>
 </section>
 <section class="card"><h2>تقييمات ومراجعات المستخدمين</h2><div id="reviews"><div class="empty">جارٍ تحميل التقييمات…</div></div></section>
@@ -58,6 +58,8 @@ async function load(){
   $("average").textContent=average.toFixed(1)+"/5";
   $("averageStars").textContent=stars(Math.round(average));
   $("count").textContent="بناءً على "+Number(summary.count||0)+" تقييم";
+  $("averageBar").style.width=Math.max(0,Math.min(100,average/5*100))+"%";
+  $("averageBar").parentElement.setAttribute("aria-valuenow",String(average));
   const root=$("reviews");root.replaceChildren();
   if(!Array.isArray(data.reviews)||!data.reviews.length){
    const empty=document.createElement("div");empty.className="empty";

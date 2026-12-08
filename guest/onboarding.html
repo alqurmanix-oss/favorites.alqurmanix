@@ -15,8 +15,9 @@ main{width:min(560px,100%);background:#fff;border:1px solid #ebe6f5;border-radiu
 h1{text-align:center;font-size:23px;margin:0 0 9px} .sub{text-align:center;color:#777187;font-size:13px;line-height:1.9;margin:0 0 23px}
 .panel{border:1px solid #eee9f6;background:#fcfbff;border-radius:17px;padding:17px;margin:13px 0}
 label{display:block;font-size:12px;font-weight:800;margin-bottom:8px}
-input{width:100%;border:1px solid #e5dfef;border-radius:12px;padding:14px;font:14px Tahoma,Arial,sans-serif;outline:none;direction:ltr;text-align:center;letter-spacing:1px}
-input:focus{border-color:#9b85e4;box-shadow:0 0 0 3px #6d4bd115}
+input,textarea{width:100%;border:1px solid #e5dfef;border-radius:12px;padding:14px;font:14px Tahoma,Arial,sans-serif;outline:none;direction:ltr;text-align:center;letter-spacing:.2px}
+input:focus,textarea:focus{border-color:#9b85e4;box-shadow:0 0 0 3px #6d4bd115}
+textarea{min-height:112px;resize:vertical;line-height:1.9}
 button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:13px 17px;font-weight:800}
 .primary{background:linear-gradient(135deg,#6d4bd1,#9278e5);color:#fff;width:100%;box-shadow:0 8px 20px #6d4bd126}
 .secondary{background:#fff;color:#6045bd;border:1px solid #e5def5;width:100%}
@@ -40,18 +41,20 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:13px 17px
   <div class="brand"><span class="logo">♡</span><span>AQX Favorites</span></div>
   <section id="choice">
     <h1>مكتبتك الشخصية معك في كل مكان</h1>
-    <p class="sub">افتح مكتبتك الحالية بمفتاحها، أو أنشئ مكتبة جديدة. لا تحتاج إلى بريد إلكتروني أو كلمة مرور.</p>
+    <p class="sub">افتح مكتبتك باستخدام معرّف الخزنة وعبارة الاسترداد المكوّنة من 24 كلمة، أو أنشئ مكتبة جديدة. لا تحتاج إلى حساب أو جلسة ضيف.</p>
     <div class="panel">
-      <label for="recoveryKey">لديّ مكتبة بالفعل — أدخل مفتاحها</label>
-      <input id="recoveryKey" type="password" autocomplete="off" spellcheck="false" maxlength="32" placeholder="مفتاح المكتبة (8 إلى 32 حرفًا)">
+      <label for="vaultIdInput">معرّف الخزنة</label>
+      <input id="vaultIdInput" type="text" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+      <label for="recoveryPhraseInput" style="margin-top:12px">عبارة الاسترداد — 24 كلمة</label>
+      <textarea id="recoveryPhraseInput" autocomplete="off" spellcheck="false" placeholder="أدخل كلمات الاسترداد الأربع والعشرين بالترتيب"></textarea>
       <div class="row">
-        <button class="secondary" id="toggleKey" type="button">إظهار المفتاح</button>
+        <button class="secondary" id="toggleKey" type="button">إظهار / إخفاء العبارة</button>
         <button class="primary" id="openLibrary" type="button">فتح مكتبتي</button>
       </div>
     </div>
     <div class="panel">
       <strong style="display:block;text-align:center;margin-bottom:8px">ليس لديك مفتاح؟</strong>
-      <p class="muted">أنشئ مكتبة جديدة خلال لحظات، وسيُنشأ مفتاحك الخاص تلقائيًا.</p>
+      <p class="muted">أنشئ خزنة مشفّرة جديدة. ستظهر لك عبارة استرداد سرية من 24 كلمة؛ احتفظ بها جيدًا.</p>
       <button class="primary" id="newLibrary" type="button">إنشاء مكتبة جديدة</button>
     </div>
     <div class="warning">⚠️ مفتاح المكتبة هو وسيلة الوصول إليها. إذا فقدته وفقدت جميع وسائل الوصول، فلن تتمكن AQX من استعادة محفوظاتك؛ يمكنك حينها إنشاء مكتبة جديدة.</div>
@@ -67,140 +70,25 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:13px 17px
   <section id="created">
     <div class="success">✓ تم إنشاء مفتاح مكتبتك وتفعيلها بنجاح. احتفظ بالمفتاح قبل المتابعة.</div>
     <h1 style="margin-top:17px">مفتاح مكتبتك</h1>
-    <p class="sub">هذا المفتاح سري. احتفظ به في مكان آمن ولا تشاركه مع أي شخص.</p>
-    <div id="keyValue"></div>
+    <p class="sub">معرّف الخزنة وعبارة الاسترداد هما وسيلتا الوصول. احتفظ بالعبارة في مكان آمن ولا تشاركها.</p>
+    <div id="libraryRef" class="muted" style="direction:ltr;word-break:break-all;margin:10px 0"></div>
+    <div id="keyValue" style="direction:ltr;word-break:break-word;font-size:15px;line-height:2"></div>
     <div class="row">
       <button class="primary" id="copyKey" type="button">نسخ المفتاح وتنزيله</button>
       <button class="secondary" id="downloadKey" type="button">تنزيل نسخة</button>
     </div>
     <h2 style="font-size:15px;margin:22px 0 7px">رمز QR لفتح المكتبة</h2>
     <div id="qr"></div>
-    <p class="muted">امسح الرمز بكاميرا جهاز آخر؛ ستفتح صفحة AQX Favorites وسيتم تعبئة المفتاح تلقائيًا.</p>
-    <div id="libraryRef" class="muted"></div>
+    <p class="muted">يمكنك مسح الرمز بجهاز آخر لاستعادة الخزنة. تعامل معه كبيانات سرية.</p>
     <div class="warning">لا تفقد المفتاح. لا تستطيع AQX استعادته إذا فقدته ولم تعد تملك جهازًا موثوقًا.</div>
-    <button class="primary" id="continue" type="button">متابعة إلى مكتبتي</button>
+    <button class="primary" id="continue" type="button">اعتماد هذا الجهاز والمتابعة</button>
   </section>
   <div id="status" role="status" aria-live="polite"></div>
   <div class="account-note">حساب AQX اختياري، لكنه وسيلة إضافية لحماية مكتبتك وربطها بهويتك.</div>
 </main>
-<script>
-(()=>{'use strict';
-const API='https://xbraxyhqniykvgrtcfkh.supabase.co/functions/v1/aqx-favorites-guest',API_KEY='sb_publishable_n9SyjhXYWVPiyl8MDG67Rg_yDN3mcxN';
-const TOKEN_KEY='aqx_favorites_guest_token_v1';
-const SYNC_CODE_KEY='aqx_favorites_sync_code_v1';
-const RECOVERY_SET_KEY='aqx_favorites_recovery_key_set_v1';
-const RECOVERY_EDIT_KEY='aqx_favorites_recovery_key_edit_v1';
-const DEVICE_TRUSTED_KEY='aqx_favorites_device_trusted_v1';
-const SESSION_ONLY_KEY='aqx_favorites_device_session_only_v1';
-const DEVICE_RECORD_ID_KEY='aqx_favorites_device_record_id_v1';
-const $=id=>document.getElementById(id);
-const params=new URLSearchParams(location.search);
-let returnTo=params.get('return')||'/guest/index.html';
-let pendingDeviceToken='',pendingRecoveryKey='';
-try{const u=new URL(returnTo,location.origin);if(u.origin!==location.origin||!u.pathname.startsWith('/guest/'))returnTo='/guest/index.html';else returnTo=u.pathname+u.search+u.hash}catch{returnTo='/guest/index.html'}
-const setStatus=(s)=>{$('status').textContent=s||''};
-function randomToken(bytes){const a=crypto.getRandomValues(new Uint8Array(bytes));return btoa(String.fromCharCode(...a)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')}
-function downloadKey(key){const blob=new Blob(['AQX Favorites — مفتاح مكتبتك\n\n'+key+'\n\nاحتفظ بهذا الملف في مكان آمن.'],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='AQX-Favorites-Recovery-Key.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
-async function request(path,token,options={}){const r=await fetch(API+path,{...options,headers:{'Content-Type':'application/json','apikey':API_KEY,'x-aqx-guest-token':token,...(options.headers||{})},cache:'no-store'});const b=await r.json().catch(()=>({}));if(!r.ok){if(r.status===429){const retry=Number(r.headers.get('Retry-After')||b.retry_after_seconds||0);throw new Error(retry>0?'تم تجاوز حد الطلبات مؤقتاً. حاول مجدداً بعد '+retry+' ثانية.':'تم تجاوز حد الطلبات مؤقتاً. حاول بعد قليل.')}throw new Error(b.error||'تعذر الاتصال بمكتبة AQX')}return b}
-function finish(){location.replace(returnTo)}
-function showCreated(key,libraryId){$('choice').hidden=true;$('created').style.display='block';$('keyValue').textContent=key;$('libraryRef').textContent=libraryId?'رقم المكتبة: AQX-'+String(libraryId).toUpperCase():'';$('qr').replaceChildren();if(typeof QRCode==='function'){new QRCode($('qr'),{text:'https://favorites.alqurmanix.com/guest/onboarding.html#key='+encodeURIComponent(key),width:180,height:180,correctLevel:QRCode.CorrectLevel.M})}else{$('qr').textContent='استخدم المفتاح النصي أعلاه إذا لم يظهر رمز QR.'}setStatus('مفتاحك جاهز. انسخه لتنزيل نسخة تلقائيًا.')}
-function currentDeviceLabel(){
- const ua=navigator.userAgent||'';
- if(/Android/i.test(ua))return /Tablet|Pad/i.test(ua)?'جهاز لوحي Android':'هاتف Android';
- if(/iPhone|iPad|iPod/i.test(ua))return 'جهاز Apple';
- if(/Windows/i.test(ua))return 'جهاز Windows';
- if(/Macintosh|Mac OS/i.test(ua))return 'جهاز Mac';
- if(/CrOS/i.test(ua))return 'جهاز Chromebook';
- return 'متصفح جديد';
-}
-async function registerTrustedDevice(token){
- const result=await request('/guest/device/trust',token,{method:'POST',body:JSON.stringify({device_label:currentDeviceLabel()})});
- if(!result.device_token)throw new Error('لم يصل رمز اعتماد الجهاز من الخادم.');
- localStorage.setItem(TOKEN_KEY,result.device_token);
- localStorage.setItem(DEVICE_RECORD_ID_KEY,result.device?.id||'');
- localStorage.setItem(DEVICE_TRUSTED_KEY,'1');
- sessionStorage.removeItem(SESSION_ONLY_KEY);
- return result;
-}
-function showTrustPrompt(token,recoveryKey){
- pendingDeviceToken=token;pendingRecoveryKey=recoveryKey||token;
- $('choice').hidden=true;$('created').style.display='none';$('trustDevice').hidden=false;
- $('deviceLabel').textContent=currentDeviceLabel();
- setStatus('مفتاحك صحيح. اختر اعتماد هذا الجهاز أو الدخول المؤقت.');
-}
-async function activateForGuest(currentToken,libraryId){
- const recoveryKey=randomToken(24),sessionToken=randomToken(32);
- await request('/guest/recovery-key',currentToken,{method:'POST',body:JSON.stringify({recovery_key:recoveryKey,session_token:sessionToken})});
- localStorage.setItem(SYNC_CODE_KEY,recoveryKey);
- localStorage.setItem(RECOVERY_SET_KEY,'1');
- localStorage.removeItem(RECOVERY_EDIT_KEY);
- try{await registerTrustedDevice(currentToken)}
- catch(e){localStorage.setItem(TOKEN_KEY,currentToken);sessionStorage.setItem(SESSION_ONLY_KEY,'1');setStatus('تم إنشاء مفتاح المكتبة. تعذر اعتماد الجهاز الآن؛ يمكنك المتابعة مؤقتًا ثم اعتماد الجهاز لاحقًا.')}
- showCreated(recoveryKey,libraryId);
-}
-async function createLibrary(){
- $('newLibrary').disabled=true;setStatus('جارٍ إنشاء مكتبتك وتأمين مفتاحها…');
- try{
-  const created=await request('/guest/session','',{method:'POST',body:'{}'});
-  const token=String(created.guest_token||'');
-  if(token.length<40||token.length>64)throw new Error('لم يصل مفتاح الجلسة من الخادم بشكل صحيح.');
-  await activateForGuest(token,created.guest_id||'');
- }catch(e){setStatus(e.message||'تعذر إنشاء المكتبة.');$('newLibrary').disabled=false}
-}
-async function openExisting(){
- const key=$('recoveryKey').value.trim().replace(/^AQXKEY:/i,'').trim();
- if(!/^[A-Za-z0-9_-]{8,32}$/.test(key)){setStatus('أدخل مفتاح المكتبة الصحيح (من 8 إلى 32 حرفًا).');return}
- $('openLibrary').disabled=true;setStatus('جارٍ التحقق من المفتاح…');
- try{
-  await request('/items?limit=1',key);
-  showTrustPrompt(key,key);
- }catch(e){setStatus('تعذر فتح المكتبة: '+(e.message||'المفتاح غير صحيح.'));$('openLibrary').disabled=false}
-}
-async function upgradeExisting(){
- const token=localStorage.getItem(TOKEN_KEY)||'';
- if(!token)return false;
- try{
-  const check=await request('/items?limit=1',token);
-  if(localStorage.getItem(RECOVERY_SET_KEY)==='1'&&localStorage.getItem(SYNC_CODE_KEY)){
-   if(localStorage.getItem(DEVICE_TRUSTED_KEY)==='1'||sessionStorage.getItem(SESSION_ONLY_KEY)==='1'){finish();return true}
-   showTrustPrompt(token,localStorage.getItem(SYNC_CODE_KEY)||token);return true;
-  }
-  await activateForGuest(token,check.guest_id||'');
-  return true;
- }catch{return false}
-}
-$('trustNow').addEventListener('click',async()=>{
- $('trustNow').disabled=true;setStatus('جارٍ اعتماد هذا الجهاز…');
- try{
-  await registerTrustedDevice(pendingDeviceToken);
-  localStorage.setItem(SYNC_CODE_KEY,pendingRecoveryKey);
-  localStorage.setItem(RECOVERY_SET_KEY,'1');
-  finish();
- }catch(e){setStatus(e.message||'تعذر اعتماد الجهاز.');$('trustNow').disabled=false}
-});
-$('notNow').addEventListener('click',()=>{
- if(!pendingDeviceToken)return;
- localStorage.setItem(TOKEN_KEY,pendingDeviceToken);
- localStorage.setItem(SYNC_CODE_KEY,pendingRecoveryKey);
- localStorage.setItem(RECOVERY_SET_KEY,'1');
- localStorage.removeItem(DEVICE_TRUSTED_KEY);
- localStorage.removeItem(DEVICE_RECORD_ID_KEY);
- sessionStorage.setItem(SESSION_ONLY_KEY,'1');
- finish();
-});
-$('newLibrary').addEventListener('click',createLibrary);
-$('openLibrary').addEventListener('click',openExisting);
-$('toggleKey').addEventListener('click',()=>{$('recoveryKey').type=$('recoveryKey').type==='password'?'text':'password';$('toggleKey').textContent=$('recoveryKey').type==='password'?'إظهار المفتاح':'إخفاء المفتاح'});
-$('copyKey').addEventListener('click',async()=>{const key=$('keyValue').textContent;downloadKey(key);try{await navigator.clipboard.writeText(key);setStatus('تم نسخ المفتاح وتنزيل ملفه بنجاح.')}catch{setStatus('تم تنزيل ملف المفتاح. انسخ النص الظاهر يدويًا إذا لم يعمل النسخ التلقائي.')}});
-$('downloadKey').addEventListener('click',()=>{downloadKey($('keyValue').textContent);setStatus('تم تنزيل نسخة المفتاح.')});
-$('continue').addEventListener('click',finish);
-const hashParams=new URLSearchParams(location.hash.replace(/^#/,''));
-const fromQr=params.get('key')||hashParams.get('key')||'';
-const saved=localStorage.getItem(SYNC_CODE_KEY)||'';
-if(saved)$('recoveryKey').value=saved;
-if(fromQr){$('recoveryKey').value=String(fromQr).replace(/^AQXKEY:/i,'');history.replaceState(null,'',location.pathname+(params.get('return')?'?return='+encodeURIComponent(returnTo):''))}
-(async()=>{if(fromQr){await openExisting();return}const token=localStorage.getItem(TOKEN_KEY)||'';if(token){const upgraded=await upgradeExisting();if(upgraded)return}})();
-})();
-</script>
+<script src="../integrations/guest-vault-bip39/aqx-guest-vault-sdk.js"></script>
+<script src="../integrations/trusted-device/aqx-trusted-device.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module" src="onboarding-app.js"></script>
 </body>
 </html>

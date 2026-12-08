@@ -13,6 +13,7 @@ function makeFavorites() {
   };
   let imports = 0;
   return {
+    async list() { return structuredClone(payload.items); },
     async snapshot() { return { payload: structuredClone(payload), revision: 1 }; },
     async add(item) {
       const saved = { ...item, id: "fav-2" };
@@ -112,13 +113,14 @@ test("missing remembered vault requests recovery without opening a guest session
 });
 
 test("revoking the active remembered device closes the dashboard runtime", async () => {
-  const vaultApp = makeVaultApp(makeFavorites());
+  const vaultId = "11111111-1111-4111-8111-111111111111";
+  const vaultApp = makeVaultApp(makeFavorites(), vaultId);
   const runtime = createAqxDashboardRuntime({ vaultApp });
   await runtime.start();
   const result = await runtime.revokeRememberedDevice();
   assert.equal(result.revoked, true);
   assert.equal(runtime.ready, false);
-  assert.deepEqual(vaultApp.revoked, [vaultApp.currentVaultId()]);
+  assert.deepEqual(vaultApp.revoked, [vaultId]);
   await assert.rejects(() => runtime.load(), /GUEST_VAULT_NOT_READY/);
 });
 

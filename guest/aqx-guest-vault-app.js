@@ -73,8 +73,24 @@ async function withRecoveryPhrase(vaultId, recoveryPhrase, operation) {
 function currentVaultId() { return localStorage.getItem(STORAGE_KEY) || ""; }
 function setCurrentVaultId(vaultId) { localStorage.setItem(STORAGE_KEY, validateVaultId(vaultId)); }
 function clearCurrentVaultId() { localStorage.removeItem(STORAGE_KEY); }
+async function listRememberedDevices() {
+  if (!window.AQXTrustedDevice || typeof window.AQXTrustedDevice.listTrustedDevices !== "function") {
+    throw new Error("TRUSTED_DEVICE_UNAVAILABLE");
+  }
+  return window.AQXTrustedDevice.listTrustedDevices();
+}
+async function revokeRememberedDevice(vaultId) {
+  const id = validateVaultId(vaultId);
+  if (!window.AQXTrustedDevice || typeof window.AQXTrustedDevice.revokeTrustedDevice !== "function") {
+    throw new Error("TRUSTED_DEVICE_UNAVAILABLE");
+  }
+  const result = await window.AQXTrustedDevice.revokeTrustedDevice({ vaultId: id });
+  if (currentVaultId() === id) clearCurrentVaultId();
+  return result;
+}
 
 window.AQXGuestVaultApp = Object.freeze({
   createVault, restoreVault, rememberDevice, withRememberedVault,
-  withRecoveryPhrase, currentVaultId, setCurrentVaultId, clearCurrentVaultId
+  withRecoveryPhrase, currentVaultId, setCurrentVaultId, clearCurrentVaultId,
+  listRememberedDevices, revokeRememberedDevice
 });

@@ -1,7 +1,7 @@
 /**
  * Browser bridge for the AQX Guest Vault preview.
  * BIP-39 is pinned to @scure/bip39 2.4.0; recovery phrases and raw access
- * keys are never written to localStorage/sessionStorage/cookies.
+ * keys are never written to browser storage.
  */
 import { entropyToMnemonic, mnemonicToEntropy } from "https://esm.sh/@scure/bip39@2.4.0?bundle";
 import { wordlist } from "https://esm.sh/@scure/bip39@2.4.0/wordlists/english.js?bundle";

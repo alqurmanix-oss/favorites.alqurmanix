@@ -38,8 +38,8 @@ const spinner=document.getElementById('spinner');
 const actions=document.getElementById('actions');
 function finish(ok,message){
  status.textContent=message;spinner.hidden=true;
- if(ok){setTimeout(()=>window.close(),1100);return}
- const b=document.createElement('button');b.type='button';b.textContent='إغلاق';b.addEventListener('click',()=>window.close());actions.appendChild(b);
+ if(ok){setTimeout(()=>window.close(),400);return}
+ const b=document.createElement('button');b.type='button';b.textContent='إغلاق';b.addEventListener('click',()=>window.close());actions.appendChild(b);setTimeout(()=>window.close(),1400);
 }
 async function api(path,token,options={}){
  const response=await fetch(API+path,{...options,headers:{'Content-Type':'application/json','apikey':API_KEY,'x-aqx-guest-token':token,...(options.headers||{})},cache:'no-store'});

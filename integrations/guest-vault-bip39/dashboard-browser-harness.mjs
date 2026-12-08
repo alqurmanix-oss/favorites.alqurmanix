@@ -113,10 +113,11 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
 
       const errors = [];
       const savedSnapshots = [];
+      let allowDelete = false;
       const unbind = window.AQXDashboardDomBindings.bindAqxDashboardDom({
         root: document,
         runtime,
-        confirmDelete: () => true,
+        confirmDelete: () => allowDelete,
         onError: error => errors.push(String(error?.message || error)),
         onSaved: snapshot => savedSnapshots.push(snapshot)
       });
@@ -144,6 +145,10 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
       const restoredState = runtime.snapshot.items[0]?.archived;
       actions.querySelector('[data-action="delete"]').click();
       await new Promise(resolve => setTimeout(resolve, 0));
+      const cancelledDeletePreserved = runtime.snapshot.items.length === 1;
+      allowDelete = true;
+      actions.querySelector('[data-action="delete"]').click();
+      await new Promise(resolve => setTimeout(resolve, 0));
       unbind();
 
       return {
@@ -157,6 +162,7 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
         readState,
         archivedState,
         restoredState,
+        cancelledDeletePreserved,
         savedCallbacks: savedSnapshots.length,
         errors,
         vaultId: runtime.vaultId
@@ -173,6 +179,7 @@ test("unchanged AQX dashboard DOM can call the sessionless Guest Vault runtime",
     assert.equal(result.readState, true);
     assert.equal(result.archivedState, true);
     assert.equal(result.restoredState, false);
+    assert.equal(result.cancelledDeletePreserved, true);
     assert.equal(result.savedCallbacks, 5);
     assert.deepEqual(result.errors, []);
     assert.equal(result.vaultId, "browser-harness-vault");

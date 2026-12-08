@@ -2,7 +2,7 @@
 
 - Uses the official English word list from `@scure/bip39`.
 - Pins the dependency to exactly `2.4.0` (no floating version range).
-- Includes a known 256-bit BIP-39 vector, invalid-checksum rejection, and entropy round-trip tests.
+- Includes official BIP-39 vector, invalid-checksum rejection, entropy round-trip, concurrent-write, duplicate, URL-validation, and malformed-entry tests.
 - The matching Guest Vault browser SDK source is stored beside this package.
 
 ## Install and test

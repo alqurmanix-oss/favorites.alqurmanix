@@ -59,3 +59,14 @@ test("maps dashboard adds and imports into vault-compatible records", async () =
   const imported = await adapter.importBatch([{ url: "https://import.example", title: "Imported", description: "From browser" }]);
   assert.equal(imported.imported, 1);
 });
+
+test("archive and restore round-trip without leaving a stale archived_at flag", async () => {
+  const favorites = fakeFavorites();
+  const adapter = createAqxDashboardVaultAdapter({ favorites });
+  const archived = await adapter.archive("item-1", true);
+  assert.equal(archived.item.archived, true);
+  const restored = await adapter.archive("item-1", false);
+  assert.equal(restored.item.archived, false);
+  assert.equal(restored.item.description, "Keep this note");
+  assert.deepEqual(restored.item.tags, ["work"]);
+});

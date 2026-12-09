@@ -282,6 +282,7 @@ async function loadRecent(){
   box.replaceChildren();
   if(!latest.length){
    const empty=document.createElement('div');empty.className='empty';empty.textContent='لا توجد محفوظات حتى الآن.';box.appendChild(empty);
+   renderingRecent=false;return;
   }
   latest.forEach((x,index)=>{
    const card=document.createElement('div');card.className='item';card.style.setProperty('--i',index);
@@ -295,9 +296,7 @@ async function loadRecent(){
    const sm=document.createElement('small');sm.textContent=x.url;
    const read=document.createElement('a');read.className='read';read.href=x.url;read.target='_blank';read.rel='noopener noreferrer';read.textContent='أكمل القراءة ←';
    body.append(b,sm,read);card.append(thumb,body);box.appendChild(card);
-
-  });
-   {
+   if(index===1){
     const slot=document.createElement('div');
     slot.id='aqx-favorites-ad-slot';
     slot.className='aqx-ad-slot';
@@ -477,46 +476,44 @@ async function loadRecent(){
         "text/html"
       );
 
-      const sourceIns = doc.querySelector("ins");
-      if (!sourceIns) return;
+      const ins = doc.querySelector("ins");
 
-      // Keep the provider's loader nested inside its original <ins> tag,
-      // exactly matching the supplied embed markup and its placement scope.
-      const liveIns = document.createElement("ins");
-      for (const attribute of sourceIns.attributes) {
-        liveIns.setAttribute(attribute.name, attribute.value);
+      if (!ins) return;
+
+      slot.appendChild(ins.cloneNode(true));
+
+      // Rebuild every creative script as a fresh live DOM node.
+      // Never clone/import a script node parsed by DOMParser: parsed scripts
+      // are inert and copying them can leave the creative unexecuted.
+      for (const parsedScript of doc.querySelectorAll("script")) {
+        const liveScript = document.createElement("script");
+
+        for (const attribute of parsedScript.attributes) {
+          liveScript.setAttribute(attribute.name, attribute.value);
+        }
+
+        // Preserve execution order for external classic scripts unless the
+        // creative explicitly requested async execution.
+        if (!parsedScript.hasAttribute("async")) {
+          liveScript.async = false;
+        }
+
+        liveScript.textContent = parsedScript.textContent || "";
+
+        if (liveScript.src) {
+          await new Promise(resolve => {
+            liveScript.addEventListener("load", resolve, { once: true });
+            liveScript.addEventListener("error", () => {
+              console.error("AQX creative script failed:", liveScript.src);
+              resolve();
+            }, { once: true });
+            slot.appendChild(liveScript);
+          });
+        } else {
+          // Appending a newly-created inline script executes it immediately.
+          slot.appendChild(liveScript);
+        }
       }
-      liveIns.style.width = "300px";
-      liveIns.style.height = "250px";
-      liveIns.style.display = "block";
-      liveIns.style.maxWidth = "100%";
-      slot.appendChild(liveIns);
-
-      const parsedScript = doc.querySelector("script[src]");
-      if (!parsedScript) {
-        console.error("AQX creative has no external script.");
-        return;
-      }
-
-      // DOMParser-created scripts are inert. Create a real script node and
-      // append it inside the live <ins>, matching the supplied tag.
-      const liveScript = document.createElement("script");
-      for (const attribute of parsedScript.attributes) {
-        liveScript.setAttribute(attribute.name, attribute.value);
-      }
-      const scriptUrl = parsedScript.getAttribute("src");
-      if (!scriptUrl) return;
-      liveScript.src = new URL(scriptUrl, document.baseURI).href;
-      liveScript.async = true;
-
-      await new Promise(resolve => {
-        liveScript.addEventListener("load", resolve, { once: true });
-        liveScript.addEventListener("error", () => {
-          console.error("AQX creative script failed:", liveScript.src);
-          resolve();
-        }, { once: true });
-        liveIns.appendChild(liveScript);
-      });
 
     } else if (ad.image_url) {
       const link = document.createElement("a");
@@ -557,6 +554,7 @@ async function loadRecent(){
 })();`;
     document.head.appendChild(deliveryScript);
    }
+  });
   renderingRecent=false;
  }catch(e){
   box.replaceChildren();const msg=document.createElement('div');msg.className='msg';msg.textContent=e.message||'تعذر تحميل المحفوظات';

@@ -476,44 +476,47 @@ async function loadRecent(){
         "text/html"
       );
 
-      const ins = doc.querySelector("ins");
+      const sourceIns = doc.querySelector("ins");
+      if (!sourceIns) return;
 
-      if (!ins) return;
-
-      slot.appendChild(ins.cloneNode(true));
-
-      // Rebuild every creative script as a fresh live DOM node.
-      // Never clone/import a script node parsed by DOMParser: parsed scripts
-      // are inert and copying them can leave the creative unexecuted.
-      for (const parsedScript of doc.querySelectorAll("script")) {
-        const liveScript = document.createElement("script");
-
-        for (const attribute of parsedScript.attributes) {
-          liveScript.setAttribute(attribute.name, attribute.value);
-        }
-
-        // Preserve execution order for external classic scripts unless the
-        // creative explicitly requested async execution.
-        if (!parsedScript.hasAttribute("async")) {
-          liveScript.async = false;
-        }
-
-        liveScript.textContent = parsedScript.textContent || "";
-
-        if (liveScript.src) {
-          await new Promise(resolve => {
-            liveScript.addEventListener("load", resolve, { once: true });
-            liveScript.addEventListener("error", () => {
-              console.error("AQX creative script failed:", liveScript.src);
-              resolve();
-            }, { once: true });
-            slot.appendChild(liveScript);
-          });
-        } else {
-          // Appending a newly-created inline script executes it immediately.
-          slot.appendChild(liveScript);
-        }
+      // Recreate the <ins> as a live node, preserving its exact attributes.
+      // The provider script must be a child of this live <ins>, not a sibling
+      // in the slot, because the creative reads its data-* attributes there.
+      const liveIns = document.createElement("ins");
+      for (const attribute of sourceIns.attributes) {
+        liveIns.setAttribute(attribute.name, attribute.value);
       }
+      liveIns.style.width = "300px";
+      liveIns.style.height = "250px";
+      liveIns.style.display = "block";
+      liveIns.style.maxWidth = "100%";
+      slot.appendChild(liveIns);
+
+      const parsedScript = doc.querySelector("script[src]");
+      if (!parsedScript) {
+        console.error("AQX creative has no external script.");
+        return;
+      }
+
+      // A fresh script element is required: scripts parsed by DOMParser are
+      // inert, and cloneNode/importNode does not reliably execute them.
+      const liveScript = document.createElement("script");
+      for (const attribute of parsedScript.attributes) {
+        liveScript.setAttribute(attribute.name, attribute.value);
+      }
+      const scriptUrl = parsedScript.getAttribute("src");
+      if (!scriptUrl) return;
+      liveScript.src = new URL(scriptUrl, document.baseURI).href;
+      liveScript.async = parsedScript.hasAttribute("async");
+
+      await new Promise(resolve => {
+        liveScript.addEventListener("load", resolve, { once: true });
+        liveScript.addEventListener("error", () => {
+          console.error("AQX creative script failed:", liveScript.src);
+          resolve();
+        }, { once: true });
+        liveIns.appendChild(liveScript);
+      });
 
     } else if (ad.image_url) {
       const link = document.createElement("a");

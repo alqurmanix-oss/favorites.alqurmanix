@@ -507,7 +507,7 @@ async function loadRecent(){
               console.error("AQX creative script failed:", liveScript.src);
               resolve();
             }, { once: true });
-            slot.appendChild(liveScript);
+            ins.appendChild(liveScript);
           });
         } else {
           // Appending a newly-created inline script executes it immediately.

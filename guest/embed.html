@@ -296,7 +296,7 @@ async function loadRecent(){
    const sm=document.createElement('small');sm.textContent=x.url;
    const read=document.createElement('a');read.className='read';read.href=x.url;read.target='_blank';read.rel='noopener noreferrer';read.textContent='أكمل القراءة ←';
    body.append(b,sm,read);card.append(thumb,body);box.appendChild(card);
-   if(index===1){
+   if(index===0){
     const slot=document.createElement('div');
     slot.id='aqx-favorites-ad-slot';
     slot.className='aqx-ad-slot';

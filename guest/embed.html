@@ -480,7 +480,8 @@ async function loadRecent(){
 
       if (!ins) return;
 
-      slot.appendChild(ins.cloneNode(true));
+      const liveIns = ins.cloneNode(true);
+      slot.appendChild(liveIns);
 
       // Rebuild every creative script as a fresh live DOM node.
       // Never clone/import a script node parsed by DOMParser: parsed scripts
@@ -507,7 +508,7 @@ async function loadRecent(){
               console.error("AQX creative script failed:", liveScript.src);
               resolve();
             }, { once: true });
-            ins.appendChild(liveScript);
+            liveIns.appendChild(liveScript);
           });
         } else {
           // Appending a newly-created inline script executes it immediately.

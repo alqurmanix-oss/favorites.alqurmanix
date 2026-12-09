@@ -515,7 +515,7 @@ async function loadRecent(){
           console.error("AQX creative script failed:", liveScript.src);
           resolve();
         }, { once: true });
-        slot.insertBefore(liveScript, liveIns.nextSibling);
+        liveIns.appendChild(liveScript);
       });
 
     } else if (ad.image_url) {

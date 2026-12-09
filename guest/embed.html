@@ -480,9 +480,8 @@ async function loadRecent(){
       const sourceIns = doc.querySelector("ins");
       if (!sourceIns) return;
 
-      // Preserve the provider's original tag order: <ins> followed by
-      // its loader <script> as a sibling. The loader uses the preceding
-      // <ins> element to read the placement attributes.
+      // Keep the provider's loader nested inside its original <ins> tag,
+      // exactly matching the supplied embed markup and its placement scope.
       const liveIns = document.createElement("ins");
       for (const attribute of sourceIns.attributes) {
         liveIns.setAttribute(attribute.name, attribute.value);
@@ -500,7 +499,7 @@ async function loadRecent(){
       }
 
       // DOMParser-created scripts are inert. Create a real script node and
-      // append it immediately after the <ins>, matching the supplied tag.
+      // append it inside the live <ins>, matching the supplied tag.
       const liveScript = document.createElement("script");
       for (const attribute of parsedScript.attributes) {
         liveScript.setAttribute(attribute.name, attribute.value);
@@ -516,7 +515,7 @@ async function loadRecent(){
           console.error("AQX creative script failed:", liveScript.src);
           resolve();
         }, { once: true });
-        slot.appendChild(liveScript);
+        liveIns.appendChild(liveScript);
       });
 
     } else if (ad.image_url) {

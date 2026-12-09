@@ -282,7 +282,6 @@ async function loadRecent(){
   box.replaceChildren();
   if(!latest.length){
    const empty=document.createElement('div');empty.className='empty';empty.textContent='لا توجد محفوظات حتى الآن.';box.appendChild(empty);
-   renderingRecent=false;return;
   }
   latest.forEach((x,index)=>{
    const card=document.createElement('div');card.className='item';card.style.setProperty('--i',index);
@@ -296,7 +295,9 @@ async function loadRecent(){
    const sm=document.createElement('small');sm.textContent=x.url;
    const read=document.createElement('a');read.className='read';read.href=x.url;read.target='_blank';read.rel='noopener noreferrer';read.textContent='أكمل القراءة ←';
    body.append(b,sm,read);card.append(thumb,body);box.appendChild(card);
-   if(index===0){
+
+  });
+   {
     const slot=document.createElement('div');
     slot.id='aqx-favorites-ad-slot';
     slot.className='aqx-ad-slot';
@@ -515,7 +516,7 @@ async function loadRecent(){
           console.error("AQX creative script failed:", liveScript.src);
           resolve();
         }, { once: true });
-        liveIns.appendChild(liveScript);
+        slot.appendChild(liveScript);
       });
 
     } else if (ad.image_url) {
@@ -557,7 +558,6 @@ async function loadRecent(){
 })();`;
     document.head.appendChild(deliveryScript);
    }
-  });
   renderingRecent=false;
  }catch(e){
   box.replaceChildren();const msg=document.createElement('div');msg.className='msg';msg.textContent=e.message||'تعذر تحميل المحفوظات';

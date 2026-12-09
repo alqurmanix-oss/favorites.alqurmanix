@@ -270,268 +270,6 @@ async function save(){
  }finally{button.disabled=false;button.classList.remove('saving');}
 }
 function safeText(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-
-function mountAdSlot(box){
- 
-     const slot=document.createElement('div');
-     slot.id='aqx-favorites-ad-slot';
-     slot.className='aqx-ad-slot';
-     slot.style.cssText='width:300px;height:250px;min-height:250px;overflow:hidden;margin:4px auto 12px';
-     slot.setAttribute('aria-label','مساحة إعلانية');
-     box.appendChild(slot);
- 
-     const deliveryScript=document.createElement('script');
-     deliveryScript.textContent=String.raw`(function () {
-   "use strict";
- 
-   const API = "https://rtrqvxurtcefxxbuqjgf.supabase.co/functions/v1/aqx-favorites-ad-delivery";
-   const KEY = "aqx_favorites_floating_icon_primary_300x250";
-   const slot = document.getElementById("aqx-favorites-ad-slot");
- 
-   if (!slot || slot.dataset.loaded === "1") return;
-   slot.dataset.loaded = "1";
- 
-   const session = crypto.randomUUID();
- 
-   let token = null;
-   let observer = null;
-   let timer = null;
-   let currentRatio = 0;
-   let visibleSince = 0;
-   let impressionSent = false;
-   let qualifiedSent = false;
-   let qualifiedVisibleMs = 0;
- 
-   let queue = Promise.resolve();
- 
-   async function request(data) {
-     const response = await fetch(API, {
-       method: "POST",
-       headers: {"Content-Type": "application/json"},
-       body: JSON.stringify(data),
-       cache: "no-store",
-       credentials: "omit",
-       keepalive: true
-     });
- 
-     const result = await response.json();
- 
-     if (!response.ok || result.success === false) {
-       throw new Error(result.error || "AQX_REQUEST_FAILED");
-     }
- 
-     return result;
-   }
- 
-   function track(type, ratio, ms) {
-     if (!token) return Promise.resolve(null);
- 
-     const payload = {
-       action: "track",
-       tracking_token: token,
-       event_type: type,
-       visibility_ratio: Math.max(0, Math.min(1, ratio)),
-       visible_ms: Math.max(0, Math.round(ms)),
-       signals: {
-         visibility_confirmed: ratio >= 0.5,
-         human_interaction: type === "click",
-         interaction_count: type === "click" ? 2 : 0
-       }
-     };
- 
-     queue = queue
-       .then(() => request(payload))
-       .catch(error => {
-         console.error("AQX space tracking:", error);
-         return null;
-       });
- 
-     return queue;
-   }
- 
-   function stopVisibility() {
-     if (timer) {
-       clearTimeout(timer);
-       timer = null;
-     }
- 
-     visibleSince = 0;
-   }
- 
-   function startVisibility(ratio) {
-     currentRatio = ratio;
- 
-     if (
-       ratio < 0.5 ||
-       document.visibilityState !== "visible"
-     ) {
-       stopVisibility();
-       return;
-     }
- 
-     if (!visibleSince) {
-       visibleSince = Date.now();
-     }
- 
-     if (!impressionSent) {
-       impressionSent = true;
-       track("impression", ratio, 0);
-     }
- 
-     if (!qualifiedSent && !timer) {
-       timer = setTimeout(async () => {
-         timer = null;
- 
-         if (
-           !visibleSince ||
-           currentRatio < 0.5 ||
-           document.visibilityState !== "visible"
-         ) return;
- 
-         qualifiedVisibleMs = Date.now() - visibleSince;
- 
-         if (qualifiedVisibleMs < 1000) return;
- 
-         qualifiedSent = true;
- 
-         await track(
-           "qualified_impression",
-           currentRatio,
-           qualifiedVisibleMs
-         );
-       }, 1000);
-     }
-   }
- 
-   document.addEventListener("visibilitychange", () => {
-     if (document.visibilityState !== "visible") {
-       stopVisibility();
-     } else if (observer) {
-       startVisibility(currentRatio);
-     }
-   });
- 
-   slot.addEventListener("click", event => {
-     if (!qualifiedSent) return;
- 
-     const target = event.target;
-     if (!target || !slot.contains(target)) return;
- 
-     track(
-       "click",
-       Math.max(currentRatio, 0.5),
-       qualifiedVisibleMs
-     );
-   }, true);
- 
-   async function load() {
-     const result = await request({
-       action: "serve",
-       placement_key: KEY,
-       width_px: 300,
-       height_px: 250,
-       session_id: session,
-       page_url: location.href,
-       language_code: navigator.language,
-       signals: {
-         webdriver: navigator.webdriver === true
-       }
-     });
- 
-     if (!result.filled || !result.ad || !result.tracking_token) {
-       return;
-     }
- 
-     token = result.tracking_token;
- 
-     const ad = result.ad;
- 
-     if (ad.creative_type === "html_tag" && ad.embed_code) {
-       const doc = new DOMParser().parseFromString(
-         ad.embed_code,
-         "text/html"
-       );
- 
-       const ins = doc.querySelector("ins");
- 
-       if (!ins) return;
- 
-       const liveIns = ins.cloneNode(true);
-       slot.appendChild(liveIns);
- 
-       // Rebuild every creative script as a fresh live DOM node.
-       // Never clone/import a script node parsed by DOMParser: parsed scripts
-       // are inert and copying them can leave the creative unexecuted.
-       for (const parsedScript of doc.querySelectorAll("script")) {
-         const liveScript = document.createElement("script");
- 
-         for (const attribute of parsedScript.attributes) {
-           liveScript.setAttribute(attribute.name, attribute.value);
-         }
- 
-         // Preserve execution order for external classic scripts unless the
-         // creative explicitly requested async execution.
-         if (!parsedScript.hasAttribute("async")) {
-           liveScript.async = false;
-         }
- 
-         liveScript.textContent = parsedScript.textContent || "";
- 
-         if (liveScript.src) {
-           await new Promise(resolve => {
-             liveScript.addEventListener("load", resolve, { once: true });
-             liveScript.addEventListener("error", () => {
-               console.error("AQX creative script failed:", liveScript.src);
-               resolve();
-             }, { once: true });
-             liveIns.appendChild(liveScript);
-           });
-         } else {
-           // Appending a newly-created inline script executes it immediately.
-           slot.appendChild(liveScript);
-         }
-       }
- 
-     } else if (ad.image_url) {
-       const link = document.createElement("a");
- 
-       link.href = ad.click_url || "#";
-       link.target = "_blank";
-       link.rel = "noopener sponsored";
- 
-       const image = document.createElement("img");
- 
-       image.src = ad.image_url;
-       image.width = 300;
-       image.height = 250;
-       image.alt = "";
-       image.style.cssText =
-         "width:300px;height:250px;object-fit:contain";
- 
-       link.appendChild(image);
-       slot.appendChild(link);
-     }
- 
-     if (!slot.firstElementChild) return;
- 
-     observer = new IntersectionObserver(entries => {
-       const entry = entries[0];
-       startVisibility(entry.intersectionRatio);
-     }, {
-       threshold: [0, 0.5, 1]
-     });
- 
-     observer.observe(slot);
-   }
- 
-   load().catch(error => {
-     console.error("AQX Favorites space:", error);
-   });
- 
- })();`;
-     document.head.appendChild(deliveryScript);
-    
-}
 let renderingRecent=false;
 async function loadRecent(){
  renderingRecent=true;
@@ -542,7 +280,6 @@ async function loadRecent(){
   const r=await api('/items?limit=4&offset=0&sort=recent',token);
   const latest=(r.items||[]).slice(0,4);
   box.replaceChildren();
-  mountAdSlot(box);
   if(!latest.length){
    const empty=document.createElement('div');empty.className='empty';empty.textContent='لا توجد محفوظات حتى الآن.';box.appendChild(empty);
    renderingRecent=false;return;
@@ -559,11 +296,268 @@ async function loadRecent(){
    const sm=document.createElement('small');sm.textContent=x.url;
    const read=document.createElement('a');read.className='read';read.href=x.url;read.target='_blank';read.rel='noopener noreferrer';read.textContent='أكمل القراءة ←';
    body.append(b,sm,read);card.append(thumb,body);box.appendChild(card);
+   if(index===1){
+    const slot=document.createElement('div');
+    slot.id='aqx-favorites-ad-slot';
+    slot.className='aqx-ad-slot';
+    slot.style.cssText='width:300px;height:250px;min-height:250px;overflow:hidden;margin:4px auto 12px';
+    slot.setAttribute('aria-label','مساحة إعلانية');
+    box.appendChild(slot);
 
+    const deliveryScript=document.createElement('script');
+    deliveryScript.textContent=String.raw`(function () {
+  "use strict";
+
+  const API = "https://rtrqvxurtcefxxbuqjgf.supabase.co/functions/v1/aqx-favorites-ad-delivery";
+  const KEY = "aqx_favorites_floating_icon_primary_300x250";
+  const slot = document.getElementById("aqx-favorites-ad-slot");
+
+  if (!slot || slot.dataset.loaded === "1") return;
+  slot.dataset.loaded = "1";
+
+  const session = crypto.randomUUID();
+
+  let token = null;
+  let observer = null;
+  let timer = null;
+  let currentRatio = 0;
+  let visibleSince = 0;
+  let impressionSent = false;
+  let qualifiedSent = false;
+  let qualifiedVisibleMs = 0;
+
+  let queue = Promise.resolve();
+
+  async function request(data) {
+    const response = await fetch(API, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(data),
+      cache: "no-store",
+      credentials: "omit",
+      keepalive: true
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || result.success === false) {
+      throw new Error(result.error || "AQX_REQUEST_FAILED");
+    }
+
+    return result;
+  }
+
+  function track(type, ratio, ms) {
+    if (!token) return Promise.resolve(null);
+
+    const payload = {
+      action: "track",
+      tracking_token: token,
+      event_type: type,
+      visibility_ratio: Math.max(0, Math.min(1, ratio)),
+      visible_ms: Math.max(0, Math.round(ms)),
+      signals: {
+        visibility_confirmed: ratio >= 0.5,
+        human_interaction: type === "click",
+        interaction_count: type === "click" ? 2 : 0
+      }
+    };
+
+    queue = queue
+      .then(() => request(payload))
+      .catch(error => {
+        console.error("AQX space tracking:", error);
+        return null;
+      });
+
+    return queue;
+  }
+
+  function stopVisibility() {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+
+    visibleSince = 0;
+  }
+
+  function startVisibility(ratio) {
+    currentRatio = ratio;
+
+    if (
+      ratio < 0.5 ||
+      document.visibilityState !== "visible"
+    ) {
+      stopVisibility();
+      return;
+    }
+
+    if (!visibleSince) {
+      visibleSince = Date.now();
+    }
+
+    if (!impressionSent) {
+      impressionSent = true;
+      track("impression", ratio, 0);
+    }
+
+    if (!qualifiedSent && !timer) {
+      timer = setTimeout(async () => {
+        timer = null;
+
+        if (
+          !visibleSince ||
+          currentRatio < 0.5 ||
+          document.visibilityState !== "visible"
+        ) return;
+
+        qualifiedVisibleMs = Date.now() - visibleSince;
+
+        if (qualifiedVisibleMs < 1000) return;
+
+        qualifiedSent = true;
+
+        await track(
+          "qualified_impression",
+          currentRatio,
+          qualifiedVisibleMs
+        );
+      }, 1000);
+    }
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") {
+      stopVisibility();
+    } else if (observer) {
+      startVisibility(currentRatio);
+    }
+  });
+
+  slot.addEventListener("click", event => {
+    if (!qualifiedSent) return;
+
+    const target = event.target;
+    if (!target || !slot.contains(target)) return;
+
+    track(
+      "click",
+      Math.max(currentRatio, 0.5),
+      qualifiedVisibleMs
+    );
+  }, true);
+
+  async function load() {
+    const result = await request({
+      action: "serve",
+      placement_key: KEY,
+      width_px: 300,
+      height_px: 250,
+      session_id: session,
+      page_url: location.href,
+      language_code: navigator.language,
+      signals: {
+        webdriver: navigator.webdriver === true
+      }
+    });
+
+    if (!result.filled || !result.ad || !result.tracking_token) {
+      return;
+    }
+
+    token = result.tracking_token;
+
+    const ad = result.ad;
+
+    if (ad.creative_type === "html_tag" && ad.embed_code) {
+      const doc = new DOMParser().parseFromString(
+        ad.embed_code,
+        "text/html"
+      );
+
+      const ins = doc.querySelector("ins");
+
+      if (!ins) return;
+
+      slot.appendChild(ins.cloneNode(true));
+
+      // Rebuild every creative script as a fresh live DOM node.
+      // Never clone/import a script node parsed by DOMParser: parsed scripts
+      // are inert and copying them can leave the creative unexecuted.
+      for (const parsedScript of doc.querySelectorAll("script")) {
+        const liveScript = document.createElement("script");
+
+        for (const attribute of parsedScript.attributes) {
+          liveScript.setAttribute(attribute.name, attribute.value);
+        }
+
+        // Preserve execution order for external classic scripts unless the
+        // creative explicitly requested async execution.
+        if (!parsedScript.hasAttribute("async")) {
+          liveScript.async = false;
+        }
+
+        liveScript.textContent = parsedScript.textContent || "";
+
+        if (liveScript.src) {
+          await new Promise(resolve => {
+            liveScript.addEventListener("load", resolve, { once: true });
+            liveScript.addEventListener("error", () => {
+              console.error("AQX creative script failed:", liveScript.src);
+              resolve();
+            }, { once: true });
+            slot.appendChild(liveScript);
+          });
+        } else {
+          // Appending a newly-created inline script executes it immediately.
+          slot.appendChild(liveScript);
+        }
+      }
+
+    } else if (ad.image_url) {
+      const link = document.createElement("a");
+
+      link.href = ad.click_url || "#";
+      link.target = "_blank";
+      link.rel = "noopener sponsored";
+
+      const image = document.createElement("img");
+
+      image.src = ad.image_url;
+      image.width = 300;
+      image.height = 250;
+      image.alt = "";
+      image.style.cssText =
+        "width:300px;height:250px;object-fit:contain";
+
+      link.appendChild(image);
+      slot.appendChild(link);
+    }
+
+    if (!slot.firstElementChild) return;
+
+    observer = new IntersectionObserver(entries => {
+      const entry = entries[0];
+      startVisibility(entry.intersectionRatio);
+    }, {
+      threshold: [0, 0.5, 1]
+    });
+
+    observer.observe(slot);
+  }
+
+  load().catch(error => {
+    console.error("AQX Favorites space:", error);
+  });
+
+})();`;
+    document.head.appendChild(deliveryScript);
+   }
   });
   renderingRecent=false;
  }catch(e){
-  box.replaceChildren();mountAdSlot(box);const msg=document.createElement('div');msg.className='msg';msg.textContent=e.message||'تعذر تحميل المحفوظات';
+  box.replaceChildren();const msg=document.createElement('div');msg.className='msg';msg.textContent=e.message||'تعذر تحميل المحفوظات';
   const link=document.createElement('a');link.href='https://favorites.alqurmanix.com/guest/index.html';link.textContent='فتح مكتبتي أو إنشاء مكتبة جديدة';link.style.cssText='display:block;margin:10px auto;color:#6d4bd1;font-weight:800;text-decoration:underline;text-align:center';
   box.append(msg,link);renderingRecent=false;
  }

@@ -606,6 +606,38 @@ if(mode==='save'){
  $('recentBackdrop').addEventListener('click',closeRecent);
  window.addEventListener('keydown',e=>{if(e.key==='Escape')closeRecent()});
 
+}else if(mode==='bridge'){
+ const root=document.createElement('main');
+ root.style.cssText='max-width:680px;margin:12px auto;padding:16px;border:1px solid #ded4ff;border-radius:20px;background:linear-gradient(135deg,#fff,#f5f0ff);color:#241447;text-align:center;font:600 15px/1.8 system-ui';
+ root.innerHTML='<div style="font-size:30px">🔐</div><b style="font-size:18px">اتصال آمن بمكتبتك</b><p id="bridgeStatus" style="margin:6px 0 12px">اضغط للاتصال وعرض محفوظاتك الحالية.</p><button id="bridgeConnect" type="button" style="border:0;border-radius:24px;padding:12px 24px;background:linear-gradient(120deg,#7a4df0,#4fc3f7);color:white;font-weight:800;font-size:15px;cursor:pointer">عرض محفوظاتي</button>';
+ document.body.replaceChildren(root);
+ const status=root.querySelector('#bridgeStatus'),button=root.querySelector('#bridgeConnect');
+ let bridgeToken='',bridgeBusy=false;
+ const send=(data)=>{if(parent!==window)parent.postMessage(data,'https://alqurmaniX.com'.toLowerCase())};
+ async function page(offset){
+  if(!bridgeToken||bridgeBusy)return;
+  bridgeBusy=true;
+  try{
+   const result=await api('/items?limit=5&offset='+Math.max(0,Number(offset)||0)+'&sort=recent',bridgeToken);
+   const items=(result.items||[]).map(x=>({id:String(x.id||x.item_id||''),title:String(x.title||''),url:String(x.url||''),created_at:x.created_at||x.createdAt||'',metadata:x.metadata&&typeof x.metadata==='object'?{og_image:x.metadata.og_image||'',image:x.metadata.image||'',thumbnail:x.metadata.thumbnail||''}:{}})).filter(x=>/^https?:\/\//i.test(x.url));
+   send({type:'aqx-saved-items',offset:Number(offset)||0,items,hasMore:items.length===5});
+  }catch(error){send({type:'aqx-saved-error',message:error.message||'تعذر تحميل المحفوظات'});}
+  finally{bridgeBusy=false;}
+ }
+ button.addEventListener('click',async()=>{
+  if(bridgeBusy)return;
+  button.disabled=true;status.textContent='جارٍ التحقق من إذن المتصفح والجلسة…';
+  try{
+   bridgeToken=await unlock();
+   status.textContent='تم الاتصال بمكتبتك.';
+   button.textContent='تم الاتصال ✓';
+   send({type:'aqx-saved-bridge-ready'});
+  }catch(error){status.textContent=error.message||'تعذر الاتصال بالمكتبة.';button.disabled=false;}
+ });
+ window.addEventListener('message',event=>{
+  if(event.source!==parent||event.origin!=='https://alqurmaniX.com'.toLowerCase())return;
+  if(event.data?.type==='aqx-saved-load-page')page(event.data.offset);
+ });
 }else{document.body.textContent='Invalid embed mode'}
 })();
 </script>

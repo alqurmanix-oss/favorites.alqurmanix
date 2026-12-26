@@ -202,6 +202,33 @@ async function api(path,token,options={}){
  return b;
 }
 
+/* ---------- secure parent bridge for AQX saved tab ---------- */
+if(mode==='bridge'){
+ document.body.innerHTML='<main dir="rtl" style="min-height:76px;display:flex;align-items:center;justify-content:center;padding:8px;font-family:system-ui,Arial"><section style="width:100%;max-width:620px;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #e5dcff;border-radius:20px;background:linear-gradient(120deg,#fff,#f3efff);box-shadow:0 8px 24px #4b2c8914"><div style="font-size:25px">🔐</div><div style="flex:1;min-width:0"><b style="display:block;color:#5130a4;font-size:14px">اتصال آمن بمكتبتك</b><small id="bridgeStatus" style="color:#756b91">اسمح للمتصفح بالوصول إلى مكتبة الضيف لعرض العناصر.</small></div><button id="bridgeConnect" type="button" style="border:0;border-radius:22px;padding:11px 16px;background:linear-gradient(120deg,#7a4df0,#4fc3f7);color:white;font-weight:800;white-space:nowrap">عرض محفوظاتي</button></section></main>';
+ const status=$('bridgeStatus'),button=$('bridgeConnect'),PARENT='https://alqurmanix.com';
+ let token='',offset=0,busy=false,done=false;
+ const send=(type,data={})=>parent.postMessage({type,...data},PARENT);
+ async function next(){
+  if(busy||done||!token)return;busy=true;
+  try{
+   const r=await api('/items?limit=5&offset='+offset+'&sort=recent',token);
+   const items=(Array.isArray(r.items)?r.items:[]).map(x=>({title:String(x.title||''),url:String(x.url||''),image:String(x.metadata?.og_image||x.metadata?.image||x.metadata?.thumbnail||'')}));
+   offset+=items.length;
+   if(!items.length){done=true;send('aqx-saved-end');}
+   else send('aqx-saved-batch',{items,offset,hasMore:items.length===5});
+  }catch(e){send('aqx-saved-error',{message:e.message||'تعذر تحميل المحفوظات.'});}
+  finally{busy=false}
+ }
+ button.addEventListener('click',async()=>{
+  if(busy||token)return;button.disabled=true;status.textContent='جارٍ تأكيد إذن الوصول…';
+  try{token=await unlock();send('aqx-saved-connected');status.textContent='تم الاتصال بنجاح.';button.textContent='تم الاتصال ✓';await next();}
+  catch(e){status.textContent=e.message||'تعذر الاتصال.';button.disabled=false;}
+ });
+ window.addEventListener('message',e=>{if(e.origin===PARENT&&e.source===parent&&e.data?.type==='aqx-saved-next')next()});
+ send('aqx-saved-ready');
+ return;
+}
+
 /* ---------- success experience (visual + English sound) ---------- */
 let actx=null;
 function prepAudio(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;actx=actx||new A();if(actx.state==='suspended')actx.resume()}catch{}}
